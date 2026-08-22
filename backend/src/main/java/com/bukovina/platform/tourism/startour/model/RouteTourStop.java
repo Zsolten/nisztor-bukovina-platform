@@ -1,6 +1,6 @@
 package com.bukovina.platform.tourism.startour.model;
 
-import com.bukovina.platform.tourism.routing.DrivingRouteProvider.RoutePoint;
+import com.bukovina.platform.tourism.routing.model.RoutePoint;
 import java.math.BigDecimal;
 import java.util.UUID;
 

@@ -1,5 +1,9 @@
-package com.bukovina.platform.tourism.routing;
+package com.bukovina.platform.tourism.routing.adapter.google;
 
+import com.bukovina.platform.tourism.routing.config.GoogleRoutesProperties;
+import com.bukovina.platform.tourism.routing.model.AttractionPoint;
+import com.bukovina.platform.tourism.routing.model.MatrixElement;
+import com.bukovina.platform.tourism.routing.port.DrivingDistanceProvider;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.MappingIterator;
@@ -16,7 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
 @Service
-class GoogleRoutesDrivingDistanceProvider implements DrivingDistanceProvider {
+public class GoogleRoutesDrivingDistanceProvider implements DrivingDistanceProvider {
 
   private static final String FIELD_MASK =
       "originIndex,destinationIndex,condition,distanceMeters,duration,status";
@@ -26,7 +30,7 @@ class GoogleRoutesDrivingDistanceProvider implements DrivingDistanceProvider {
   private final ObjectMapper objectMapper = new ObjectMapper();
   private final RestClient restClient;
 
-  GoogleRoutesDrivingDistanceProvider(GoogleRoutesProperties properties) {
+  public GoogleRoutesDrivingDistanceProvider(GoogleRoutesProperties properties) {
     this.properties = properties;
     SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
     requestFactory.setConnectTimeout(CONNECT_TIMEOUT);

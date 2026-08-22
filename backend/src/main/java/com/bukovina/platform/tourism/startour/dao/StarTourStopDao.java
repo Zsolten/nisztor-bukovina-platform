@@ -24,7 +24,9 @@ public class StarTourStopDao {
             .param("tourId", tourId)
             .query(Boolean.class)
             .single();
-    if (!exists) throw StarTourException.notFound();
+    if (!exists) {
+      throw StarTourException.notFound();
+    }
   }
 
   public void replaceCoreStops(UUID tourId, List<ValidatedTourStop> stops) {

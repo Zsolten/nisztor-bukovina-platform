@@ -1,11 +1,11 @@
 package com.bukovina.platform.tourism.startour.service;
 
-import com.bukovina.platform.tourism.routing.DrivingRouteProvider;
-import com.bukovina.platform.tourism.routing.DrivingRouteProvider.RouteLeg;
-import com.bukovina.platform.tourism.routing.DrivingRouteProvider.RoutePoint;
-import com.bukovina.platform.tourism.routing.StarTourRouteCalculationProperties;
-import com.bukovina.platform.tourism.routing.StarTourRouteRateLimiter;
-import com.bukovina.platform.tourism.routing.TourismRouteBaseProperties;
+import com.bukovina.platform.tourism.routing.config.StarTourRouteCalculationProperties;
+import com.bukovina.platform.tourism.routing.config.TourismRouteBaseProperties;
+import com.bukovina.platform.tourism.routing.model.RouteLeg;
+import com.bukovina.platform.tourism.routing.model.RoutePoint;
+import com.bukovina.platform.tourism.routing.port.DrivingRouteProvider;
+import com.bukovina.platform.tourism.routing.ratelimit.StarTourRouteRateLimiter;
 import com.bukovina.platform.tourism.startour.dao.StarTourRouteDao;
 import com.bukovina.platform.tourism.startour.dto.RouteBaseStop;
 import com.bukovina.platform.tourism.startour.dto.RouteLegResponse;
@@ -68,15 +68,21 @@ public class StarTourRouteService {
   public RouteStatus recalculateForAdmin(UUID tourId) {
     dao.ensureTourExists(tourId);
     RouteDefinition definition = definition(tourId);
-    if (definition.stops().isEmpty()) return RouteStatus.MISSING;
+    if (definition.stops().isEmpty()) {
+      return RouteStatus.MISSING;
+    }
     return calculateIfNeeded(tourId, null, definition, true, null).routeStatus();
   }
 
   public RouteStatus statusFor(UUID tourId) {
     RouteDefinition definition = definition(tourId);
-    if (definition.stops().isEmpty()) return RouteStatus.MISSING;
+    if (definition.stops().isEmpty()) {
+      return RouteStatus.MISSING;
+    }
     RouteVariant variant = dao.findVariant(tourId, definition.fingerprint());
-    if (variant == null) return dao.hasAnyVariant(tourId) ? RouteStatus.STALE : RouteStatus.MISSING;
+    if (variant == null) {
+      return dao.hasAnyVariant(tourId) ? RouteStatus.STALE : RouteStatus.MISSING;
+    }
     return switch (variant.status()) {
       case "PENDING" -> pendingExpired(variant) ? RouteStatus.STALE : RouteStatus.CALCULATING;
       case "FAILED" -> RouteStatus.FAILED;
@@ -96,17 +102,19 @@ public class StarTourRouteService {
 
   private StarTourRouteResponse calculateIfNeeded(
       UUID tourId, String tourSlug, RouteDefinition definition, boolean force, String clientIp) {
-    if (definition.stops().isEmpty())
+    if (definition.stops().isEmpty()) {
       return response(tourSlug, definition, RouteStatus.MISSING, List.of(), true, null, null);
+    }
     RouteVariant existing = dao.findVariant(tourId, definition.fingerprint());
     List<RouteLeg> cached =
         existing == null ? null : storedLegs(existing.id(), definition.stops().size() + 1);
-    if (!force && existing != null && "SUCCESS".equals(existing.status()) && cached != null)
+    if (!force && existing != null && "SUCCESS".equals(existing.status()) && cached != null) {
       return response(tourSlug, definition, RouteStatus.READY, cached, true, null, null);
+    }
     if (!force
         && existing != null
         && "PENDING".equals(existing.status())
-        && !pendingExpired(existing))
+        && !pendingExpired(existing)) {
       return response(
           tourSlug,
           definition,
@@ -115,7 +123,8 @@ public class StarTourRouteService {
           true,
           null,
           existing.calculatedAt());
-    if (!force && existing != null && "FAILED".equals(existing.status()) && retryActive(existing))
+    }
+    if (!force && existing != null && "FAILED".equals(existing.status()) && retryActive(existing)) {
       return response(
           tourSlug,
           definition,
@@ -124,7 +133,10 @@ public class StarTourRouteService {
           true,
           existing.failureReason(),
           existing.retryAfter());
-    if (!force) rateLimiter.consumeCalculation(clientIp);
+    }
+    if (!force) {
+      rateLimiter.consumeCalculation(clientIp);
+    }
 
     Claim claim = claimCalculation(tourId, definition, force);
     if (claim == Claim.CALCULATING) {
@@ -142,11 +154,13 @@ public class StarTourRouteService {
       RouteVariant ready = dao.findVariant(tourId, definition.fingerprint());
       List<RouteLeg> legs =
           ready == null ? null : storedLegs(ready.id(), definition.stops().size() + 1);
-      if (legs != null)
+      if (legs != null) {
         return response(tourSlug, definition, RouteStatus.READY, legs, true, null, null);
+      }
       claim = claimCalculation(tourId, definition, true);
-      if (claim != Claim.OWNER)
+      if (claim != Claim.OWNER) {
         return response(tourSlug, definition, RouteStatus.CALCULATING, List.of(), true, null, null);
+      }
     }
     if (claim == Claim.FAILED) {
       RouteVariant failed = dao.findVariant(tourId, definition.fingerprint());
@@ -183,15 +197,23 @@ public class StarTourRouteService {
         ignored -> {
           RouteVariant variant = dao.findVariant(tourId, definition.fingerprint());
           if (variant == null) {
-            if (dao.insertPending(tourId, definition) == 1) return Claim.OWNER;
+            if (dao.insertPending(tourId, definition) == 1) {
+              return Claim.OWNER;
+            }
             variant = dao.findVariant(tourId, definition.fingerprint());
-            if (variant == null) throw new IllegalStateException("STAR_TOUR_ROUTE_CLAIM_FAILED");
+            if (variant == null) {
+              throw new IllegalStateException("STAR_TOUR_ROUTE_CLAIM_FAILED");
+            }
           }
-          if ("PENDING".equals(variant.status()) && !pendingExpired(variant))
+          if ("PENDING".equals(variant.status()) && !pendingExpired(variant)) {
             return Claim.CALCULATING;
-          if (!force && "SUCCESS".equals(variant.status())) return Claim.READY;
-          if (!force && "FAILED".equals(variant.status()) && retryActive(variant))
+          }
+          if (!force && "SUCCESS".equals(variant.status())) {
+            return Claim.READY;
+          }
+          if (!force && "FAILED".equals(variant.status()) && retryActive(variant)) {
             return Claim.FAILED;
+          }
           return dao.markPending(variant.id(), properties.pendingTimeout()) == 1
               ? Claim.OWNER
               : Claim.CALCULATING;
@@ -200,9 +222,13 @@ public class StarTourRouteService {
 
   private java.util.Optional<StarTourRouteResponse> cachedDefaultRouteFor(PublishedStarTour tour) {
     RouteDefinition definition = definition(tour.id());
-    if (definition.stops().isEmpty()) return java.util.Optional.empty();
+    if (definition.stops().isEmpty()) {
+      return java.util.Optional.empty();
+    }
     RouteVariant variant = dao.findVariant(tour.id(), definition.fingerprint());
-    if (variant == null || !"SUCCESS".equals(variant.status())) return java.util.Optional.empty();
+    if (variant == null || !"SUCCESS".equals(variant.status())) {
+      return java.util.Optional.empty();
+    }
     List<RouteLeg> legs = storedLegs(variant.id(), definition.stops().size() + 1);
     return legs == null
         ? java.util.Optional.empty()
@@ -213,8 +239,9 @@ public class StarTourRouteService {
   private RouteDefinition definition(UUID tourId) {
     List<RouteTourStop> selected =
         dao.findStops(tourId).stream().filter(stop -> !stop.optional()).toList();
-    if (selected.size() > MAX_INTERMEDIATE_STOPS)
+    if (selected.size() > MAX_INTERMEDIATE_STOPS) {
       throw StarTourException.badRequest("STAR_TOUR_STOP_LIMIT_EXCEEDED");
+    }
     return new RouteDefinition(selected, "", fingerprint(selected));
   }
 
@@ -224,7 +251,7 @@ public class StarTourRouteService {
             .append(decimal(base.latitude()))
             .append('|')
             .append(decimal(base.longitude()));
-    for (RouteTourStop stop : stops)
+    for (RouteTourStop stop : stops) {
       input
           .append("|stop|")
           .append(stop.displayOrder())
@@ -236,12 +263,15 @@ public class StarTourRouteService {
           .append(decimal(stop.longitude()))
           .append('|')
           .append(stop.optional());
+    }
     try {
       byte[] digest =
           MessageDigest.getInstance("SHA-256")
               .digest(input.toString().getBytes(StandardCharsets.UTF_8));
       StringBuilder hex = new StringBuilder(64);
-      for (byte value : digest) hex.append(String.format("%02x", value));
+      for (byte value : digest) {
+        hex.append(String.format("%02x", value));
+      }
       return hex.toString();
     } catch (NoSuchAlgorithmException exception) {
       throw new IllegalStateException("SHA_256_NOT_AVAILABLE", exception);
@@ -317,8 +347,9 @@ public class StarTourRouteService {
                     leg.distanceMeters() < 0
                         || leg.durationSeconds() < 0
                         || leg.encodedPolyline() == null
-                        || leg.encodedPolyline().isBlank()))
+                        || leg.encodedPolyline().isBlank())) {
       throw new IllegalStateException("GOOGLE_ROUTES_INVALID_ROUTE_LEGS");
+    }
   }
 
   private static String decimal(BigDecimal value) {

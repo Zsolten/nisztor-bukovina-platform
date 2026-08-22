@@ -11,9 +11,9 @@ import com.bukovina.platform.tourism.activity.model.Attraction;
 import com.bukovina.platform.tourism.activity.model.AttractionContent;
 import com.bukovina.platform.tourism.activity.model.PublicAttraction;
 import com.bukovina.platform.tourism.activity.model.ValidatedAttraction;
-import com.bukovina.platform.tourism.routing.DrivingDistanceMatrixService;
-import com.bukovina.platform.tourism.routing.DrivingDistanceMatrixService.CalculationSummary;
-import com.bukovina.platform.tourism.routing.StarTourRouteCacheInvalidator;
+import com.bukovina.platform.tourism.routing.model.CalculationSummary;
+import com.bukovina.platform.tourism.routing.service.DrivingDistanceMatrixService;
+import com.bukovina.platform.tourism.routing.service.StarTourRouteCacheInvalidator;
 import java.math.BigDecimal;
 import java.net.URI;
 import java.util.LinkedHashMap;
@@ -77,7 +77,9 @@ public class AttractionService {
         status -> {
           dao.update(id, valid);
           dao.replaceChildren(id, valid);
-          if (routeInputsChanged) routeCacheInvalidator.invalidateForAttraction(id);
+          if (routeInputsChanged) {
+            routeCacheInvalidator.invalidateForAttraction(id);
+          }
         });
     return findAdmin(id, coordinatesChanged ? recalculateDistances(id) : null);
   }
@@ -130,38 +132,50 @@ public class AttractionService {
   }
 
   private ValidatedAttraction validate(AttractionUpsertRequest request, UUID currentId) {
-    if (request == null || blank(request.slug()) || !SLUG.matcher(request.slug().trim()).matches())
+    if (request == null
+        || blank(request.slug())
+        || !SLUG.matcher(request.slug().trim()).matches()) {
       throw AttractionException.badRequest("INVALID_ATTRACTION_SLUG");
+    }
     String slug = request.slug().trim();
-    if (dao.slugExists(slug, currentId)) throw AttractionException.slugExists();
+    if (dao.slugExists(slug, currentId)) {
+      throw AttractionException.slugExists();
+    }
     if (request.latitude() == null
         || request.latitude().compareTo(BigDecimal.valueOf(-90)) < 0
-        || request.latitude().compareTo(BigDecimal.valueOf(90)) > 0)
+        || request.latitude().compareTo(BigDecimal.valueOf(90)) > 0) {
       throw AttractionException.badRequest("INVALID_LATITUDE");
+    }
     if (request.longitude() == null
         || request.longitude().compareTo(BigDecimal.valueOf(-180)) < 0
-        || request.longitude().compareTo(BigDecimal.valueOf(180)) > 0)
+        || request.longitude().compareTo(BigDecimal.valueOf(180)) > 0) {
       throw AttractionException.badRequest("INVALID_LONGITUDE");
+    }
     validateHttpUrl(request.googleMapsUrl(), "INVALID_GOOGLE_MAPS_URL");
     if (request.recommendedVisitDurationMinutes() == null
         || request.recommendedVisitDurationMinutes() < MIN_VISIT_MINUTES
-        || request.recommendedVisitDurationMinutes() > MAX_VISIT_MINUTES)
+        || request.recommendedVisitDurationMinutes() > MAX_VISIT_MINUTES) {
       throw AttractionException.badRequest("INVALID_RECOMMENDED_VISIT_DURATION");
-    if (request.active() == null) throw AttractionException.badRequest("ACTIVE_REQUIRED");
+    }
+    if (request.active() == null) {
+      throw AttractionException.badRequest("ACTIVE_REQUIRED");
+    }
 
     Map<String, AttractionContent> translations = translations(request.translations());
     AttractionContent hu = translations.get("hu");
     if (hu == null
         || blank(hu.name())
         || blank(hu.shortDescription())
-        || blank(hu.detailedDescription()))
+        || blank(hu.detailedDescription())) {
       throw AttractionException.badRequest("HUNGARIAN_ATTRACTION_CONTENT_REQUIRED");
+    }
     List<String> collections =
         request.collectionSlugs() == null
             ? List.of()
             : request.collectionSlugs().stream().map(String::trim).distinct().toList();
-    if (collections.stream().anyMatch(value -> !dao.collectionExists(value)))
+    if (collections.stream().anyMatch(value -> !dao.collectionExists(value))) {
       throw AttractionException.badRequest("UNKNOWN_TOURISM_COLLECTION");
+    }
     return new ValidatedAttraction(
         slug,
         request.latitude(),
@@ -174,14 +188,16 @@ public class AttractionService {
   }
 
   private Map<String, AttractionContent> translations(List<AttractionTranslation> input) {
-    if (input == null)
+    if (input == null) {
       throw AttractionException.badRequest("HUNGARIAN_ATTRACTION_CONTENT_REQUIRED");
+    }
     Map<String, AttractionContent> result = new LinkedHashMap<>();
     for (AttractionTranslation translation : input) {
       if (translation == null
           || !LANGUAGES.contains(translation.language())
-          || result.put(translation.language(), toModel(translation)) != null)
+          || result.put(translation.language(), toModel(translation)) != null) {
         throw AttractionException.badRequest("INVALID_TRANSLATIONS");
+      }
     }
     return result;
   }
@@ -227,7 +243,9 @@ public class AttractionService {
     try {
       URI uri = URI.create(value == null ? "" : value.trim());
       if (!("https".equals(uri.getScheme()) || "http".equals(uri.getScheme()))
-          || uri.getHost() == null) throw AttractionException.badRequest(error);
+          || uri.getHost() == null) {
+        throw AttractionException.badRequest(error);
+      }
     } catch (IllegalArgumentException exception) {
       throw AttractionException.badRequest(error);
     }

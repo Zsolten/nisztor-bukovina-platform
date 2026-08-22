@@ -78,6 +78,48 @@ class ModuleArchitectureTests {
           .resideInAnyPackage("..tourism.activity.dto..", "..tourism.startour.dto..");
 
   @ArchTest
+  static final ArchRule ROUTING_MUST_NOT_DEPEND_ON_FEATURE_MODULES =
+      noClasses()
+          .that()
+          .resideInAPackage("..tourism.routing..")
+          .should()
+          .dependOnClassesThat()
+          .resideInAnyPackage("..tourism.activity..", "..tourism.startour..");
+
+  @ArchTest
+  static final ArchRule ROUTING_SERVICES_MUST_NOT_ACCESS_PERSISTENCE_OR_WEB_TYPES =
+      noClasses()
+          .that()
+          .resideInAPackage("..tourism.routing.service..")
+          .should()
+          .dependOnClassesThat()
+          .resideInAnyPackage(
+              "org.springframework.jdbc..", "java.sql..", "org.springframework.web..");
+
+  @ArchTest
+  static final ArchRule ROUTING_MODELS_AND_PORTS_MUST_NOT_DEPEND_ON_IMPLEMENTATION_LAYERS =
+      noClasses()
+          .that()
+          .resideInAnyPackage("..tourism.routing.model..", "..tourism.routing.port..")
+          .should()
+          .dependOnClassesThat()
+          .resideInAnyPackage(
+              "..tourism.routing.adapter..",
+              "..tourism.routing.config..",
+              "..tourism.routing.dao..",
+              "..tourism.routing.ratelimit..",
+              "..tourism.routing.service..");
+
+  @ArchTest
+  static final ArchRule ROUTING_DAO_MUST_REMAIN_INSIDE_ROUTING_MODULE =
+      noClasses()
+          .that()
+          .resideOutsideOfPackage("..tourism.routing..")
+          .should()
+          .dependOnClassesThat()
+          .resideInAPackage("..tourism.routing.dao..");
+
+  @ArchTest
   static final ArchRule GUESTHOUSE_DAO_MUST_REMAIN_INSIDE_GUESTHOUSE_MODULE =
       noClasses()
           .that()

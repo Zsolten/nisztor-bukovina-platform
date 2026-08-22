@@ -1,7 +1,9 @@
-package com.bukovina.platform.tourism.routing;
+package com.bukovina.platform.tourism.routing.adapter.google;
 
-import com.bukovina.platform.tourism.routing.DrivingRouteProvider.RouteLeg;
-import com.bukovina.platform.tourism.routing.DrivingRouteProvider.RoutePoint;
+import com.bukovina.platform.tourism.routing.config.GoogleRoutesProperties;
+import com.bukovina.platform.tourism.routing.model.RouteLeg;
+import com.bukovina.platform.tourism.routing.model.RoutePoint;
+import com.bukovina.platform.tourism.routing.port.DrivingRouteProvider;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
@@ -14,7 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
 @Service
-class GoogleRoutesDrivingRouteProvider implements DrivingRouteProvider {
+public class GoogleRoutesDrivingRouteProvider implements DrivingRouteProvider {
 
   private static final String FIELD_MASK =
       "routes.legs.distanceMeters,routes.legs.duration,routes.legs.polyline.encodedPolyline";
@@ -24,7 +26,7 @@ class GoogleRoutesDrivingRouteProvider implements DrivingRouteProvider {
   private final ObjectMapper objectMapper = new ObjectMapper();
   private final RestClient restClient;
 
-  GoogleRoutesDrivingRouteProvider(GoogleRoutesProperties properties) {
+  public GoogleRoutesDrivingRouteProvider(GoogleRoutesProperties properties) {
     this.properties = properties;
     SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
     requestFactory.setConnectTimeout(CONNECT_TIMEOUT);

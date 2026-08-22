@@ -1,4 +1,4 @@
-package com.bukovina.platform.tourism.routing;
+package com.bukovina.platform.tourism.routing.ratelimit;
 
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;

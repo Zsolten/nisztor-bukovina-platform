@@ -48,7 +48,9 @@ public class StarTourService {
   @Transactional
   public StarTourResponse create(StarTourUpsertRequest request) {
     ValidatedStarTour valid = validate(request, null);
-    if (valid.published()) throw StarTourException.badRequest("STAR_TOUR_STOPS_REQUIRED");
+    if (valid.published()) {
+      throw StarTourException.badRequest("STAR_TOUR_STOPS_REQUIRED");
+    }
     UUID id = UUID.randomUUID();
     dao.insert(id, valid);
     dao.replaceChildren(id, valid);
@@ -59,7 +61,9 @@ public class StarTourService {
   public StarTourResponse update(UUID id, StarTourUpsertRequest request) {
     boolean wasPublished = dao.publishedState(id);
     ValidatedStarTour valid = validate(request, id);
-    if (!wasPublished && valid.published()) stopService.requirePublishable(id);
+    if (!wasPublished && valid.published()) {
+      stopService.requirePublishable(id);
+    }
     dao.update(id, valid);
     dao.replaceChildren(id, valid);
     return findAdmin(id);
@@ -113,28 +117,41 @@ public class StarTourService {
   }
 
   private ValidatedStarTour validate(StarTourUpsertRequest request, UUID currentId) {
-    if (request == null || blank(request.slug()) || !SLUG.matcher(request.slug().trim()).matches())
+    if (request == null
+        || blank(request.slug())
+        || !SLUG.matcher(request.slug().trim()).matches()) {
       throw StarTourException.badRequest("INVALID_STAR_TOUR_SLUG");
+    }
     String slug = request.slug().trim();
-    if (dao.slugExists(slug, currentId)) throw StarTourException.slugExists();
-    if (blank(request.mapColor()) || !COLOR.matcher(request.mapColor()).matches())
+    if (dao.slugExists(slug, currentId)) {
+      throw StarTourException.slugExists();
+    }
+    if (blank(request.mapColor()) || !COLOR.matcher(request.mapColor()).matches()) {
       throw StarTourException.badRequest("INVALID_MAP_COLOR");
-    if (request.published() == null) throw StarTourException.badRequest("PUBLISHED_REQUIRED");
-    if (request.active() == null) throw StarTourException.badRequest("ACTIVE_REQUIRED");
+    }
+    if (request.published() == null) {
+      throw StarTourException.badRequest("PUBLISHED_REQUIRED");
+    }
+    if (request.active() == null) {
+      throw StarTourException.badRequest("ACTIVE_REQUIRED");
+    }
     Map<String, StarTourContent> translations = new LinkedHashMap<>();
-    if (request.translations() != null)
+    if (request.translations() != null) {
       for (StarTourTranslation translation : request.translations()) {
         if (translation == null
             || !LANGUAGES.contains(translation.language())
-            || translations.put(translation.language(), toModel(translation)) != null)
+            || translations.put(translation.language(), toModel(translation)) != null) {
           throw StarTourException.badRequest("INVALID_TRANSLATIONS");
+        }
       }
+    }
     StarTourContent hu = translations.get("hu");
     if (hu == null
         || blank(hu.name())
         || blank(hu.shortDescription())
-        || blank(hu.detailedDescription()))
+        || blank(hu.detailedDescription())) {
       throw StarTourException.badRequest("HUNGARIAN_STAR_TOUR_CONTENT_REQUIRED");
+    }
     List<String> tags =
         request.tags() == null
             ? List.of()
@@ -143,12 +160,14 @@ public class StarTourService {
                 .map(String::trim)
                 .distinct()
                 .toList();
-    if (tags.stream().anyMatch(tag -> tag.length() > 80))
+    if (tags.stream().anyMatch(tag -> tag.length() > 80)) {
       throw StarTourException.badRequest("INVALID_STAR_TOUR_TAG");
+    }
     List<StarTourImage> requestedImages = request.images() == null ? List.of() : request.images();
     for (StarTourImage image : requestedImages) {
-      if (image == null || blank(image.imageUrl()))
+      if (image == null || blank(image.imageUrl())) {
         throw StarTourException.badRequest("INVALID_STAR_TOUR_IMAGE");
+      }
       validateHttpUrl(image.imageUrl());
     }
     return new ValidatedStarTour(
@@ -194,7 +213,9 @@ public class StarTourService {
     try {
       URI uri = URI.create(value.trim());
       if (!("http".equals(uri.getScheme()) || "https".equals(uri.getScheme()))
-          || uri.getHost() == null) throw StarTourException.badRequest("INVALID_STAR_TOUR_IMAGE");
+          || uri.getHost() == null) {
+        throw StarTourException.badRequest("INVALID_STAR_TOUR_IMAGE");
+      }
     } catch (IllegalArgumentException exception) {
       throw StarTourException.badRequest("INVALID_STAR_TOUR_IMAGE");
     }

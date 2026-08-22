@@ -1,6 +1,6 @@
 package com.bukovina.platform.tourism.activity.dto;
 
-import com.bukovina.platform.tourism.routing.DrivingDistanceMatrixService.CalculationSummary;
+import com.bukovina.platform.tourism.routing.model.CalculationSummary;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;

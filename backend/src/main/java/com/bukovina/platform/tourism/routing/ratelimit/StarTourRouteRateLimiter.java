@@ -1,6 +1,5 @@
-package com.bukovina.platform.tourism.routing;
+package com.bukovina.platform.tourism.routing.ratelimit;
 
-import com.bukovina.platform.tourism.startour.exception.StarTourException;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import io.github.bucket4j.Bucket;
@@ -56,11 +55,11 @@ public class StarTourRouteRateLimiter {
     return clientIp == null || clientIp.isBlank() ? UNKNOWN_CLIENT : clientIp;
   }
 
-  private static StarTourException limited(long nanosToWait) {
+  private static RouteRateLimitExceededException limited(long nanosToWait) {
     long seconds =
         Math.max(
             1,
             (nanosToWait + Duration.ofSeconds(1).toNanos() - 1) / Duration.ofSeconds(1).toNanos());
-    return StarTourException.rateLimited("STAR_TOUR_ROUTE_RATE_LIMITED_" + seconds);
+    return new RouteRateLimitExceededException(seconds);
   }
 }

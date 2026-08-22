@@ -66,11 +66,12 @@ public class StarTourDao {
   }
 
   public boolean slugExists(String slug, UUID excludedId) {
-    if (excludedId == null)
+    if (excludedId == null) {
       return jdbc.sql("SELECT EXISTS(SELECT 1 FROM star_tour WHERE slug = :slug)")
           .param("slug", slug)
           .query(Boolean.class)
           .single();
+    }
     return jdbc.sql("SELECT EXISTS(SELECT 1 FROM star_tour WHERE slug = :slug AND id <> :id)")
         .param("slug", slug)
         .param("id", excludedId)
@@ -176,7 +177,9 @@ public class StarTourDao {
   public void replaceChildren(UUID id, ValidatedStarTour tour) {
     jdbc.sql("DELETE FROM star_tour_translation WHERE star_tour_id = :id").param("id", id).update();
     for (StarTourContent translation : tour.translations().values()) {
-      if (!"hu".equals(translation.language()) && blank(translation.name())) continue;
+      if (!"hu".equals(translation.language()) && blank(translation.name())) {
+        continue;
+      }
       jdbc.sql(
               "INSERT INTO star_tour_translation (star_tour_id, language_code, name, short_description, detailed_description) "
                   + "VALUES (:id, :language, :name, :short, :detailed)")
@@ -188,11 +191,12 @@ public class StarTourDao {
           .update();
     }
     jdbc.sql("DELETE FROM star_tour_tag WHERE star_tour_id = :id").param("id", id).update();
-    for (String tag : tour.tags())
+    for (String tag : tour.tags()) {
       jdbc.sql("INSERT INTO star_tour_tag (star_tour_id, tag) VALUES (:id, :tag)")
           .param("id", id)
           .param("tag", tag)
           .update();
+    }
     jdbc.sql("DELETE FROM star_tour_image WHERE star_tour_id = :id").param("id", id).update();
     for (int index = 0; index < tour.images().size(); index++) {
       StarTourImageData image = tour.images().get(index);
@@ -205,13 +209,14 @@ public class StarTourDao {
           .param("url", image.imageUrl().trim())
           .param("position", index)
           .update();
-      if (!blank(image.altText()))
+      if (!blank(image.altText())) {
         jdbc.sql(
                 "INSERT INTO star_tour_image_translation (image_id, language_code, alt_text) "
                     + "VALUES (:imageId, 'hu', :altText)")
             .param("imageId", imageId)
             .param("altText", image.altText().trim())
             .update();
+      }
     }
   }
 

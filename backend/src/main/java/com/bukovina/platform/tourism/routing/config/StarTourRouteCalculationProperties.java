@@ -1,4 +1,4 @@
-package com.bukovina.platform.tourism.routing;
+package com.bukovina.platform.tourism.routing.config;
 
 import jakarta.validation.constraints.NotNull;
 import java.time.Duration;

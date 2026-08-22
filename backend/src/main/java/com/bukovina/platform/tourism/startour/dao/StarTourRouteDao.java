@@ -1,6 +1,6 @@
 package com.bukovina.platform.tourism.startour.dao;
 
-import com.bukovina.platform.tourism.routing.DrivingRouteProvider.RouteLeg;
+import com.bukovina.platform.tourism.routing.model.RouteLeg;
 import com.bukovina.platform.tourism.startour.exception.StarTourException;
 import com.bukovina.platform.tourism.startour.model.PublishedStarTour;
 import com.bukovina.platform.tourism.startour.model.RouteDefinition;
@@ -47,7 +47,9 @@ public class StarTourRouteDao {
             .param("tourId", tourId)
             .query(Boolean.class)
             .single();
-    if (!exists) throw StarTourException.notFound();
+    if (!exists) {
+      throw StarTourException.notFound();
+    }
   }
 
   public List<RouteTourStop> findStops(UUID tourId) {

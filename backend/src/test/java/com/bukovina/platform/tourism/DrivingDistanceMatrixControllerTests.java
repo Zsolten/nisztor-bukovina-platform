@@ -7,9 +7,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.bukovina.platform.testsupport.PostgreSqlTestContainerConfiguration;
-import com.bukovina.platform.tourism.routing.DrivingDistanceProvider;
-import com.bukovina.platform.tourism.routing.DrivingDistanceProvider.AttractionPoint;
-import com.bukovina.platform.tourism.routing.DrivingDistanceProvider.MatrixElement;
+import com.bukovina.platform.tourism.routing.model.AttractionPoint;
+import com.bukovina.platform.tourism.routing.model.MatrixElement;
+import com.bukovina.platform.tourism.routing.port.DrivingDistanceProvider;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;

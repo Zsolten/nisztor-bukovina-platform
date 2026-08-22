@@ -1,4 +1,4 @@
-package com.bukovina.platform.tourism.routing;
+package com.bukovina.platform.tourism.routing.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 

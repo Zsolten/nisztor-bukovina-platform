@@ -1,38 +1,32 @@
-package com.bukovina.platform.tourism.routing;
+package com.bukovina.platform.tourism.routing.service;
 
-import com.bukovina.platform.tourism.routing.DrivingDistanceProvider.AttractionPoint;
-import com.bukovina.platform.tourism.routing.DrivingDistanceProvider.MatrixElement;
+import com.bukovina.platform.tourism.routing.dao.DrivingDistanceMatrixDao;
+import com.bukovina.platform.tourism.routing.model.AttractionPoint;
+import com.bukovina.platform.tourism.routing.model.CalculationSummary;
+import com.bukovina.platform.tourism.routing.model.MatrixElement;
+import com.bukovina.platform.tourism.routing.port.DrivingDistanceProvider;
 import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
 @Service
 public class DrivingDistanceMatrixService {
-
   private static final String SOURCE = "GOOGLE_ROUTES";
-  private final JdbcClient jdbc;
+  private final DrivingDistanceMatrixDao dao;
   private final DrivingDistanceProvider provider;
 
-  public DrivingDistanceMatrixService(JdbcClient jdbc, DrivingDistanceProvider provider) {
-    this.jdbc = jdbc;
+  public DrivingDistanceMatrixService(
+      DrivingDistanceMatrixDao dao, DrivingDistanceProvider provider) {
+    this.dao = dao;
     this.provider = provider;
   }
 
   /** Recalculates only rows that contain the changed attraction. */
   public CalculationSummary recalculateAffectedPairs(UUID attractionId) {
-    List<AttractionPoint> points =
-        jdbc.sql("SELECT id, latitude, longitude FROM attraction ORDER BY id")
-            .query(
-                (rs, row) ->
-                    new AttractionPoint(
-                        rs.getObject("id", UUID.class),
-                        rs.getBigDecimal("latitude"),
-                        rs.getBigDecimal("longitude")))
-            .list();
+    List<AttractionPoint> points = dao.findAttractionPoints();
     AttractionPoint affected =
         points.stream()
             .filter(point -> point.id().equals(attractionId))
@@ -44,11 +38,7 @@ public class DrivingDistanceMatrixService {
       return new CalculationSummary(0, 0, 0);
     }
 
-    jdbc.sql(
-            "DELETE FROM attraction_driving_distance "
-                + "WHERE attraction_a_id = :id OR attraction_b_id = :id")
-        .param("id", attractionId)
-        .update();
+    dao.deleteForAttraction(attractionId);
     insertPending(affected, others);
 
     int successful = calculateAndStore(List.of(affected), others);
@@ -59,14 +49,7 @@ public class DrivingDistanceMatrixService {
   private void insertPending(AttractionPoint affected, List<AttractionPoint> others) {
     for (AttractionPoint other : others) {
       PairOfAttractions pair = PairOfAttractions.of(affected, other);
-      jdbc.sql(
-              "INSERT INTO attraction_driving_distance "
-                  + "(attraction_a_id, attraction_b_id, calculation_status, source) "
-                  + "VALUES (:first, :second, 'PENDING', :source)")
-          .param("first", pair.first().id())
-          .param("second", pair.second().id())
-          .param("source", SOURCE)
-          .update();
+      dao.insertPending(pair.first().id(), pair.second().id(), SOURCE);
     }
   }
 
@@ -115,39 +98,25 @@ public class DrivingDistanceMatrixService {
   private void markSuccess(
       AttractionPoint origin, AttractionPoint destination, MatrixElement result) {
     PairOfAttractions pair = PairOfAttractions.of(origin, destination);
-    jdbc.sql(
-            "UPDATE attraction_driving_distance SET distance_meters = :distance, duration_seconds = :duration, "
-                + "calculation_status = 'SUCCESS', source = :source, calculated_at = :calculatedAt, "
-                + "failure_reason = NULL WHERE attraction_a_id = :first AND attraction_b_id = :second")
-        .param("distance", result.distanceMeters())
-        .param("duration", result.durationSeconds())
-        .param("source", SOURCE)
-        .param("calculatedAt", OffsetDateTime.now())
-        .param("first", pair.first().id())
-        .param("second", pair.second().id())
-        .update();
+    dao.markSuccess(
+        pair.first().id(),
+        pair.second().id(),
+        result.distanceMeters(),
+        result.durationSeconds(),
+        SOURCE,
+        OffsetDateTime.now());
   }
 
   private void markFailed(AttractionPoint origin, AttractionPoint destination, String reason) {
     PairOfAttractions pair = PairOfAttractions.of(origin, destination);
-    jdbc.sql(
-            "UPDATE attraction_driving_distance SET calculation_status = 'FAILED', source = :source, "
-                + "calculated_at = :calculatedAt, failure_reason = :reason "
-                + "WHERE attraction_a_id = :first AND attraction_b_id = :second")
-        .param("source", SOURCE)
-        .param("calculatedAt", OffsetDateTime.now())
-        .param("reason", limit(reason))
-        .param("first", pair.first().id())
-        .param("second", pair.second().id())
-        .update();
+    dao.markFailed(
+        pair.first().id(), pair.second().id(), limit(reason), SOURCE, OffsetDateTime.now());
   }
 
   private static String limit(String value) {
     String normalized = value == null || value.isBlank() ? "GOOGLE_ROUTES_REQUEST_FAILED" : value;
     return normalized.substring(0, Math.min(normalized.length(), 500));
   }
-
-  public record CalculationSummary(int total, int successful, int failed) {}
 
   private record Pair(int originIndex, int destinationIndex) {}
 

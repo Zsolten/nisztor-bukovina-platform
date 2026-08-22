@@ -161,7 +161,9 @@ public class AttractionDao {
         .param("id", id)
         .update();
     for (AttractionContent translation : attraction.translations().values()) {
-      if (!"hu".equals(translation.language()) && blank(translation.name())) continue;
+      if (!"hu".equals(translation.language()) && blank(translation.name())) {
+        continue;
+      }
       jdbc.sql(
               "INSERT INTO attraction_translation (attraction_id, language_code, name, short_description, "
                   + "detailed_description, admission_information, practical_information) "
