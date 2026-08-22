@@ -39,7 +39,7 @@ class StarTourRouteRateLimitControllerTests {
   @Autowired private MockMvc mockMvc;
 
   @Test
-  void doesNotChargeCachedRoutesButRejectsTheNextColdCombination() throws Exception {
+  void doesNotChargeCachedRoutesButRejectsTheNextColdTour() throws Exception {
     mockMvc
         .perform(get("/api/tourism/star-tours/paring-es-hatszegi-medence/route"))
         .andExpect(status().isOk())
@@ -50,9 +50,7 @@ class StarTourRouteRateLimitControllerTests {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.cached").value(true));
     mockMvc
-        .perform(
-            get("/api/tourism/star-tours/paring-es-hatszegi-medence/route")
-                .param("optionalStopSlug", "demsusi-kotemplom"))
+        .perform(get("/api/tourism/star-tours/maros-mente-es-gyulafehervar/route"))
         .andExpect(status().isTooManyRequests())
         .andExpect(jsonPath("$.code", startsWith("STAR_TOUR_ROUTE_RATE_LIMITED_")));
   }

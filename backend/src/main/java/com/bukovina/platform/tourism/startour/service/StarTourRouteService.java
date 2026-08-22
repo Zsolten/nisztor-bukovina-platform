@@ -22,9 +22,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.OffsetDateTime;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -54,11 +52,9 @@ public class StarTourRouteService {
     this.transactionTemplate = transactionTemplate;
   }
 
-  public StarTourRouteResponse getPublicRoute(
-      String tourSlug, List<String> requestedOptionalSlugs, String clientIp) {
+  public StarTourRouteResponse getPublicRoute(String tourSlug, String clientIp) {
     UUID tourId = dao.findPublishedTourId(tourSlug);
-    return calculateIfNeeded(
-        tourId, tourSlug, definition(tourId, requestedOptionalSlugs), false, clientIp);
+    return calculateIfNeeded(tourId, tourSlug, definition(tourId), false, clientIp);
   }
 
   /** Returns cached default routes without creating billable route-provider requests. */
@@ -71,13 +67,13 @@ public class StarTourRouteService {
 
   public RouteStatus recalculateForAdmin(UUID tourId) {
     dao.ensureTourExists(tourId);
-    RouteDefinition definition = definition(tourId, List.of());
+    RouteDefinition definition = definition(tourId);
     if (definition.stops().isEmpty()) return RouteStatus.MISSING;
     return calculateIfNeeded(tourId, null, definition, true, null).routeStatus();
   }
 
   public RouteStatus statusFor(UUID tourId) {
-    RouteDefinition definition = definition(tourId, List.of());
+    RouteDefinition definition = definition(tourId);
     if (definition.stops().isEmpty()) return RouteStatus.MISSING;
     RouteVariant variant = dao.findVariant(tourId, definition.fingerprint());
     if (variant == null) return dao.hasAnyVariant(tourId) ? RouteStatus.STALE : RouteStatus.MISSING;
@@ -93,7 +89,7 @@ public class StarTourRouteService {
   }
 
   public String failureReasonFor(UUID tourId) {
-    RouteDefinition definition = definition(tourId, List.of());
+    RouteDefinition definition = definition(tourId);
     RouteVariant variant = dao.findVariant(tourId, definition.fingerprint());
     return variant != null && "FAILED".equals(variant.status()) ? variant.failureReason() : null;
   }
@@ -203,7 +199,7 @@ public class StarTourRouteService {
   }
 
   private java.util.Optional<StarTourRouteResponse> cachedDefaultRouteFor(PublishedStarTour tour) {
-    RouteDefinition definition = definition(tour.id(), List.of());
+    RouteDefinition definition = definition(tour.id());
     if (definition.stops().isEmpty()) return java.util.Optional.empty();
     RouteVariant variant = dao.findVariant(tour.id(), definition.fingerprint());
     if (variant == null || !"SUCCESS".equals(variant.status())) return java.util.Optional.empty();
@@ -214,31 +210,12 @@ public class StarTourRouteService {
             response(tour.slug(), definition, RouteStatus.READY, legs, true, null, null));
   }
 
-  private RouteDefinition definition(UUID tourId, List<String> requestedOptionalSlugs) {
-    List<RouteTourStop> selected = selectStops(dao.findStops(tourId), requestedOptionalSlugs);
+  private RouteDefinition definition(UUID tourId) {
+    List<RouteTourStop> selected =
+        dao.findStops(tourId).stream().filter(stop -> !stop.optional()).toList();
     if (selected.size() > MAX_INTERMEDIATE_STOPS)
       throw StarTourException.badRequest("STAR_TOUR_STOP_LIMIT_EXCEEDED");
-    return new RouteDefinition(selected, selectionKey(selected), fingerprint(selected));
-  }
-
-  private static List<RouteTourStop> selectStops(
-      List<RouteTourStop> available, List<String> requestedOptionalSlugs) {
-    List<String> requested = requestedOptionalSlugs == null ? List.of() : requestedOptionalSlugs;
-    if (requested.stream().anyMatch(slug -> slug == null || slug.isBlank()))
-      throw StarTourException.badRequest("INVALID_OPTIONAL_STOPS");
-    Set<String> selection = new HashSet<>(requested);
-    if (selection.size() != requested.size())
-      throw StarTourException.badRequest("INVALID_OPTIONAL_STOPS");
-    Set<String> optional =
-        available.stream()
-            .filter(RouteTourStop::optional)
-            .map(RouteTourStop::slug)
-            .collect(java.util.stream.Collectors.toSet());
-    if (!optional.containsAll(selection))
-      throw StarTourException.badRequest("INVALID_OPTIONAL_STOPS");
-    return available.stream()
-        .filter(stop -> !stop.optional() || selection.contains(stop.slug()))
-        .toList();
+    return new RouteDefinition(selected, "", fingerprint(selected));
   }
 
   private String fingerprint(List<RouteTourStop> stops) {
@@ -342,15 +319,6 @@ public class StarTourRouteService {
                         || leg.encodedPolyline() == null
                         || leg.encodedPolyline().isBlank()))
       throw new IllegalStateException("GOOGLE_ROUTES_INVALID_ROUTE_LEGS");
-  }
-
-  private static String selectionKey(List<RouteTourStop> stops) {
-    return stops.stream()
-        .filter(RouteTourStop::optional)
-        .map(stop -> stop.id().toString())
-        .sorted()
-        .reduce((first, second) -> first + "," + second)
-        .orElse("");
   }
 
   private static String decimal(BigDecimal value) {

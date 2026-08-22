@@ -84,11 +84,8 @@ public class StarTourController {
   }
 
   @GetMapping("/api/tourism/star-tours/{slug}/route")
-  StarTourRouteResponse getPublicRoute(
-      @PathVariable String slug,
-      @RequestParam(name = "optionalStopSlug", required = false) List<String> optionalStopSlugs,
-      HttpServletRequest request) {
-    return routeService.getPublicRoute(slug, optionalStopSlugs, request.getRemoteAddr());
+  StarTourRouteResponse getPublicRoute(@PathVariable String slug, HttpServletRequest request) {
+    return routeService.getPublicRoute(slug, request.getRemoteAddr());
   }
 
   @GetMapping("/api/tourism/star-tours/{slug}")

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { PublicAttraction, PublicStarTourRoute } from '../../shared/api/tourism'
-import { getMapViewportLocations } from './TourismMap'
+import {
+  getMapFitPadding,
+  getMapViewportLocations,
+  getMinimumMapLatitudeSpan,
+} from './tourismMapViewport'
 
 const attraction: PublicAttraction = {
   slug: 'deva-vara',
@@ -47,5 +51,31 @@ describe('getMapViewportLocations', () => {
 
   it('falls back to all attractions when no tour route is selected', () => {
     expect(getMapViewportLocations(null, [attraction])).toEqual([{ lat: 45.8763, lng: 22.9008 }])
+  })
+})
+
+describe('getMapFitPadding', () => {
+  it('keeps selected route markers below the fixed desktop navbar', () => {
+    expect(getMapFitPadding(false)).toEqual({
+      top: 144,
+      right: 80,
+      bottom: 80,
+      left: 80,
+    })
+  })
+
+  it('keeps the compact viewport padding unchanged', () => {
+    expect(getMapFitPadding(true)).toBe(72)
+  })
+})
+
+describe('getMinimumMapLatitudeSpan', () => {
+  it('prevents a short desktop route from fitting too closely in a single zoom', () => {
+    expect(getMinimumMapLatitudeSpan(false, route)).toBe(0.5)
+  })
+
+  it('does not change the compact or attraction-only fit behavior', () => {
+    expect(getMinimumMapLatitudeSpan(true, route)).toBe(0.04)
+    expect(getMinimumMapLatitudeSpan(false, null)).toBe(0.04)
   })
 })
