@@ -3,6 +3,9 @@ package com.bukovina.platform.support.notification;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.bukovina.platform.support.notification.adapter.smtp.SmtpEmailGateway;
+import com.bukovina.platform.support.notification.config.NotificationProperties;
+import com.bukovina.platform.support.notification.port.EmailGateway.EmailMessage;
 import com.icegreen.greenmail.util.GreenMail;
 import com.icegreen.greenmail.util.ServerSetup;
 import jakarta.mail.BodyPart;
@@ -15,10 +18,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 
-class NotificationMailSenderGreenMailTests {
+class SmtpEmailGatewayGreenMailTests {
 
   private GreenMail greenMail;
-  private NotificationMailSender sender;
+  private SmtpEmailGateway sender;
 
   @BeforeEach
   void startSmtpServer() {
@@ -27,7 +30,7 @@ class NotificationMailSenderGreenMailTests {
     JavaMailSenderImpl javaMailSender = new JavaMailSenderImpl();
     javaMailSender.setHost("127.0.0.1");
     javaMailSender.setPort(greenMail.getSmtp().getPort());
-    sender = new NotificationMailSender(javaMailSender, properties());
+    sender = new SmtpEmailGateway(javaMailSender, properties());
   }
 
   @AfterEach
@@ -40,7 +43,7 @@ class NotificationMailSenderGreenMailTests {
     sender.send(
         "guest@example.com",
         "guesthouse@example.com",
-        new NotificationEmailContent(
+        new EmailMessage(
             "Foglalási kérelem",
             "Árvíztűrő tükörfúrógép",
             "<html><body><strong>Árvíztűrő tükörfúrógép</strong></body></html>"));

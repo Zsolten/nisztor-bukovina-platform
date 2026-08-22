@@ -1,4 +1,4 @@
-package com.bukovina.platform.support.notification;
+package com.bukovina.platform.support.notification.model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -74,7 +74,7 @@ public class NotificationOutbox {
       String recipient,
       String replyTo,
       String languageCode,
-      EncryptedManagementToken encryptedToken,
+      EncryptedToken encryptedToken,
       Instant now) {
     this.id = UUID.randomUUID();
     this.bookingRequestId = Objects.requireNonNull(bookingRequestId);
@@ -97,7 +97,7 @@ public class NotificationOutbox {
       String recipient,
       String replyTo,
       String languageCode,
-      EncryptedManagementToken encryptedToken,
+      EncryptedToken encryptedToken,
       Instant now) {
     return new NotificationOutbox(
         bookingRequestId,
@@ -212,10 +212,12 @@ public class NotificationOutbox {
     return guestMessage;
   }
 
-  public EncryptedManagementToken getEncryptedManagementToken() {
+  public EncryptedToken getEncryptedManagementToken() {
     if (encryptedManagementToken == null || tokenInitializationVector == null) {
       return null;
     }
-    return new EncryptedManagementToken(encryptedManagementToken, tokenInitializationVector);
+    return new EncryptedToken(encryptedManagementToken, tokenInitializationVector);
   }
+
+  public record EncryptedToken(String ciphertext, String initializationVector) {}
 }

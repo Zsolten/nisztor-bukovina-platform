@@ -1,4 +1,4 @@
-package com.bukovina.platform.support.notification;
+package com.bukovina.platform.support.notification.config;
 
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Configuration;

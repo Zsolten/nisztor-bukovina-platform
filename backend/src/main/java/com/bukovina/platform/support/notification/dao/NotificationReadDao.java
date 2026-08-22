@@ -1,23 +1,25 @@
-package com.bukovina.platform.support.notification;
+package com.bukovina.platform.support.notification.dao;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public class NotificationBookingQueryDao {
+public class NotificationReadDao {
 
   private final JdbcClient jdbcClient;
 
-  public NotificationBookingQueryDao(JdbcClient jdbcClient) {
+  public NotificationReadDao(JdbcClient jdbcClient) {
     this.jdbcClient = jdbcClient;
   }
 
-  public Optional<NotificationBookingView> findById(UUID bookingId, String language) {
+  public Optional<BookingView> findBooking(UUID bookingId, String language) {
     return jdbcClient
         .sql(
             """
@@ -46,7 +48,7 @@ public class NotificationBookingQueryDao {
             (resultSet, rowNumber) -> {
               LocalDate checkIn = resultSet.getObject("check_in_date", LocalDate.class);
               LocalDate checkOut = resultSet.getObject("check_out_date", LocalDate.class);
-              return new NotificationBookingView(
+              return new BookingView(
                   resultSet.getObject("id", UUID.class),
                   resultSet.getString("public_reference"),
                   resultSet.getString("guesthouse_name"),
@@ -70,7 +72,44 @@ public class NotificationBookingQueryDao {
         .optional();
   }
 
-  private List<NotificationRoomView> findRooms(UUID bookingId, String language) {
+  public List<String> findActiveRecipients(UUID guesthouseId) {
+    return jdbcClient
+        .sql(
+            """
+            SELECT DISTINCT LOWER(TRIM(email)) AS email
+            FROM guesthouse_notification_recipient
+            WHERE guesthouse_id = :guesthouseId
+              AND active = TRUE
+            ORDER BY email
+            """)
+        .param("guesthouseId", guesthouseId)
+        .query(String.class)
+        .list();
+  }
+
+  public String findPublicReplyTo(UUID guesthouseId) {
+    return jdbcClient
+        .sql(
+            """
+            SELECT LOWER(TRIM(value))
+            FROM guesthouse_contact
+            WHERE guesthouse_id = :guesthouseId
+              AND type = 'EMAIL'
+              AND active = TRUE
+            ORDER BY preferred DESC, display_order ASC
+            LIMIT 1
+            """)
+        .param("guesthouseId", guesthouseId)
+        .query(String.class)
+        .optional()
+        .map(email -> email.toLowerCase(Locale.ROOT))
+        .orElseThrow(
+            () ->
+                new IllegalStateException(
+                    "Guesthouse notification Reply-To address is not configured"));
+  }
+
+  private List<RoomView> findRooms(UUID bookingId, String language) {
     return jdbcClient
         .sql(
             """
@@ -91,8 +130,35 @@ public class NotificationBookingQueryDao {
         .param("language", language)
         .query(
             (resultSet, rowNumber) ->
-                new NotificationRoomView(
-                    resultSet.getString("room_name"), resultSet.getInt("quantity")))
+                new RoomView(resultSet.getString("room_name"), resultSet.getInt("quantity")))
         .list();
   }
+
+  public record BookingView(
+      UUID id,
+      String publicReference,
+      String guesthouseName,
+      String contactName,
+      LocalDate checkInDate,
+      LocalDate checkOutDate,
+      long nights,
+      int adults,
+      int childrenAge3to10,
+      int childrenAge0to3,
+      int breakfastParticipants,
+      int dinnerParticipants,
+      BigDecimal accommodationTotal,
+      BigDecimal singleRoomSurcharge,
+      BigDecimal breakfastTotal,
+      BigDecimal dinnerTotal,
+      BigDecimal totalPayable,
+      String currency,
+      List<RoomView> rooms) {
+
+    public int totalGuests() {
+      return adults + childrenAge3to10 + childrenAge0to3;
+    }
+  }
+
+  public record RoomView(String name, int quantity) {}
 }

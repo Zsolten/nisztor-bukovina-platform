@@ -1,4 +1,4 @@
-package com.bukovina.platform.support.notification;
+package com.bukovina.platform.support.notification.config;
 
 import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;

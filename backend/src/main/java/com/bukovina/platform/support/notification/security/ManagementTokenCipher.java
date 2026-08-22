@@ -1,5 +1,7 @@
-package com.bukovina.platform.support.notification;
+package com.bukovina.platform.support.notification.security;
 
+import com.bukovina.platform.support.notification.config.NotificationProperties;
+import com.bukovina.platform.support.notification.model.NotificationOutbox.EncryptedToken;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
@@ -23,7 +25,7 @@ public class ManagementTokenCipher {
     this.key = properties.enabled() ? decodeKey(properties.tokenEncryptionKey()) : null;
   }
 
-  public EncryptedManagementToken encrypt(String rawToken, String context) {
+  public EncryptedToken encrypt(String rawToken, String context) {
     requireEnabledKey();
     byte[] iv = new byte[IV_LENGTH];
     SECURE_RANDOM.nextBytes(iv);
@@ -32,14 +34,14 @@ public class ManagementTokenCipher {
       cipher.init(Cipher.ENCRYPT_MODE, key, new GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv));
       cipher.updateAAD(context.getBytes(StandardCharsets.UTF_8));
       byte[] ciphertext = cipher.doFinal(rawToken.getBytes(StandardCharsets.UTF_8));
-      return new EncryptedManagementToken(
+      return new EncryptedToken(
           Base64.getEncoder().encodeToString(ciphertext), Base64.getEncoder().encodeToString(iv));
     } catch (GeneralSecurityException exception) {
       throw new IllegalStateException("Could not encrypt management token", exception);
     }
   }
 
-  public String decrypt(EncryptedManagementToken encryptedToken, String context) {
+  public String decrypt(EncryptedToken encryptedToken, String context) {
     requireEnabledKey();
     try {
       byte[] iv = Base64.getDecoder().decode(encryptedToken.initializationVector());

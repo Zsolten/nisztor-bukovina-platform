@@ -4,6 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import com.bukovina.platform.support.notification.config.NotificationProperties;
+import com.bukovina.platform.support.notification.model.NotificationOutbox.EncryptedToken;
+import com.bukovina.platform.support.notification.security.ManagementTokenCipher;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
 
@@ -14,8 +17,8 @@ class ManagementTokenCipherTests {
 
   @Test
   void encryptsWithAUniqueInitializationVectorAndBookingBoundAuthentication() {
-    EncryptedManagementToken first = cipher.encrypt("raw-secret", "booking-one");
-    EncryptedManagementToken second = cipher.encrypt("raw-secret", "booking-one");
+    EncryptedToken first = cipher.encrypt("raw-secret", "booking-one");
+    EncryptedToken second = cipher.encrypt("raw-secret", "booking-one");
 
     assertNotEquals(first, second);
     assertEquals("raw-secret", cipher.decrypt(first, "booking-one"));

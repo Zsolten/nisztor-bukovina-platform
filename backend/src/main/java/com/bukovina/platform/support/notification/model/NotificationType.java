@@ -1,4 +1,4 @@
-package com.bukovina.platform.support.notification;
+package com.bukovina.platform.support.notification.model;
 
 public enum NotificationType {
   BOOKING_RECEIVED_GUEST,

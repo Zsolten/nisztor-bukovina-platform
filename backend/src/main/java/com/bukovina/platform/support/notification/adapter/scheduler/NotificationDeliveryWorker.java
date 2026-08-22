@@ -1,5 +1,7 @@
-package com.bukovina.platform.support.notification;
+package com.bukovina.platform.support.notification.adapter.scheduler;
 
+import com.bukovina.platform.support.notification.dao.NotificationOutboxDao;
+import com.bukovina.platform.support.notification.service.NotificationDeliveryService;
 import java.util.UUID;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -9,12 +11,12 @@ import org.springframework.stereotype.Component;
 @ConditionalOnProperty(prefix = "booking.notification", name = "enabled", havingValue = "true")
 public class NotificationDeliveryWorker {
 
-  private final NotificationOutboxClaimService claimService;
+  private final NotificationOutboxDao outboxDao;
   private final NotificationDeliveryService deliveryService;
 
   public NotificationDeliveryWorker(
-      NotificationOutboxClaimService claimService, NotificationDeliveryService deliveryService) {
-    this.claimService = claimService;
+      NotificationOutboxDao outboxDao, NotificationDeliveryService deliveryService) {
+    this.outboxDao = outboxDao;
     this.deliveryService = deliveryService;
   }
 
@@ -22,7 +24,7 @@ public class NotificationDeliveryWorker {
       fixedDelayString = "${booking.notification.worker-delay:PT10S}",
       initialDelayString = "${booking.notification.worker-delay:PT10S}")
   public void deliverEligibleNotifications() {
-    for (UUID jobId : claimService.claimEligible()) {
+    for (UUID jobId : outboxDao.claimEligible()) {
       deliveryService.deliver(jobId);
     }
   }

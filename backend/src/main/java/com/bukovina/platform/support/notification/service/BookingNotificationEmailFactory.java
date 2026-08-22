@@ -1,5 +1,9 @@
-package com.bukovina.platform.support.notification;
+package com.bukovina.platform.support.notification.service;
 
+import com.bukovina.platform.support.notification.config.NotificationProperties;
+import com.bukovina.platform.support.notification.dao.NotificationReadDao.BookingView;
+import com.bukovina.platform.support.notification.model.NotificationType;
+import com.bukovina.platform.support.notification.port.EmailGateway.EmailMessage;
 import java.math.BigDecimal;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -22,8 +26,8 @@ public class BookingNotificationEmailFactory {
     this.properties = properties;
   }
 
-  public NotificationEmailContent guest(
-      NotificationBookingView booking, String language, String rawManagementToken, String replyTo) {
+  public EmailMessage guest(
+      BookingView booking, String language, String rawManagementToken, String replyTo) {
     GuestCopy copy = guestCopy(language);
     String managementUrl =
         baseUrl(properties.publicBaseUrl())
@@ -34,7 +38,7 @@ public class BookingNotificationEmailFactory {
     List<SummaryRow> rows = summaryRows(booking, copy.labels());
     String contactText = copy.contactText().formatted(replyTo);
     String greeting = copy.greeting().formatted(booking.contactName());
-    return new NotificationEmailContent(
+    return new EmailMessage(
         copy.subject().formatted(booking.publicReference()),
         plainText(
             copy.title(),
@@ -60,7 +64,7 @@ public class BookingNotificationEmailFactory {
             contactText));
   }
 
-  public NotificationEmailContent admin(NotificationBookingView booking) {
+  public EmailMessage admin(BookingView booking) {
     String adminUrl =
         baseUrl(properties.adminBaseUrl()) + "/admin/bookings/" + booking.id().toString();
     Labels labels = labelsHu();
@@ -68,7 +72,7 @@ public class BookingNotificationEmailFactory {
     String title = "Új foglalási kérelem érkezett";
     String intro =
         "A kérelem ellenőrzésre vár. A link megnyitása önmagában nem módosítja a foglalás állapotát.";
-    return new NotificationEmailContent(
+    return new EmailMessage(
         "Új foglalási kérelem – " + booking.publicReference(),
         plainText(
             title, null, intro, labels.summaryTitle(), rows, "Foglalás kezelése", adminUrl, null),
@@ -87,8 +91,8 @@ public class BookingNotificationEmailFactory {
             null));
   }
 
-  public NotificationEmailContent decision(
-      NotificationBookingView booking,
+  public EmailMessage decision(
+      BookingView booking,
       NotificationType notificationType,
       String language,
       String guestMessage,
@@ -108,7 +112,7 @@ public class BookingNotificationEmailFactory {
             : summaryRows(booking, copy.labels());
     String contactUrl = "mailto:" + replyTo;
     String contactText = copy.contactText().formatted(replyTo);
-    return new NotificationEmailContent(
+    return new EmailMessage(
         copy.subject().formatted(booking.publicReference()),
         plainText(
             copy.title(),
@@ -134,7 +138,7 @@ public class BookingNotificationEmailFactory {
             contactText));
   }
 
-  private List<SummaryRow> summaryRows(NotificationBookingView booking, Labels labels) {
+  private List<SummaryRow> summaryRows(BookingView booking, Labels labels) {
     List<SummaryRow> rows = new ArrayList<>();
     rows.add(new SummaryRow(labels.reference(), booking.publicReference(), false));
     rows.add(new SummaryRow(labels.guesthouse(), booking.guesthouseName(), false));
@@ -163,7 +167,7 @@ public class BookingNotificationEmailFactory {
     return rows;
   }
 
-  private List<SummaryRow> confirmationSummaryRows(NotificationBookingView booking, Labels labels) {
+  private List<SummaryRow> confirmationSummaryRows(BookingView booking, Labels labels) {
     return List.of(
         new SummaryRow(labels.reference(), booking.publicReference(), false),
         new SummaryRow(
@@ -341,7 +345,7 @@ public class BookingNotificationEmailFactory {
         + "</p>";
   }
 
-  private String rooms(NotificationBookingView booking) {
+  private String rooms(BookingView booking) {
     return booking.rooms().stream()
         .filter(room -> room.quantity() > 0)
         .map(room -> room.quantity() + " × " + room.name())

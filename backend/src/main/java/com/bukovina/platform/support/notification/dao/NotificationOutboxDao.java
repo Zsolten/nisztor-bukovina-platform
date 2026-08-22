@@ -1,27 +1,45 @@
-package com.bukovina.platform.support.notification;
+package com.bukovina.platform.support.notification.dao;
 
+import com.bukovina.platform.support.notification.model.NotificationOutbox;
+import jakarta.persistence.EntityManager;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-@Service
-public class NotificationOutboxClaimService {
+@Repository
+public class NotificationOutboxDao {
 
   private static final int BATCH_SIZE = 20;
   private static final long PROCESSING_TIMEOUT_MINUTES = 10;
 
   private final JdbcClient jdbcClient;
-  private final NotificationOutboxRepository repository;
+  private final EntityManager entityManager;
 
-  public NotificationOutboxClaimService(
-      JdbcClient jdbcClient, NotificationOutboxRepository repository) {
+  public NotificationOutboxDao(JdbcClient jdbcClient, EntityManager entityManager) {
     this.jdbcClient = jdbcClient;
-    this.repository = repository;
+    this.entityManager = entityManager;
+  }
+
+  public Optional<NotificationOutbox> findById(UUID id) {
+    return Optional.ofNullable(entityManager.find(NotificationOutbox.class, id));
+  }
+
+  public void save(NotificationOutbox notification) {
+    entityManager.persist(notification);
+  }
+
+  public void saveAll(List<NotificationOutbox> notifications) {
+    notifications.forEach(entityManager::persist);
+  }
+
+  public void flush() {
+    entityManager.flush();
   }
 
   @Transactional
@@ -46,9 +64,10 @@ public class NotificationOutboxClaimService {
             .param("batchSize", BATCH_SIZE)
             .query(UUID.class)
             .list();
-    List<NotificationOutbox> jobs = repository.findAllById(ids);
-    jobs.forEach(job -> job.markProcessing(now));
-    repository.flush();
+    ids.stream()
+        .map(id -> entityManager.find(NotificationOutbox.class, id))
+        .forEach(job -> job.markProcessing(now));
+    entityManager.flush();
     return ids;
   }
 }

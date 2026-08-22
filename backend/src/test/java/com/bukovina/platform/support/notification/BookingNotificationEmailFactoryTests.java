@@ -3,6 +3,12 @@ package com.bukovina.platform.support.notification;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.bukovina.platform.support.notification.config.NotificationProperties;
+import com.bukovina.platform.support.notification.dao.NotificationReadDao.BookingView;
+import com.bukovina.platform.support.notification.dao.NotificationReadDao.RoomView;
+import com.bukovina.platform.support.notification.model.NotificationType;
+import com.bukovina.platform.support.notification.port.EmailGateway.EmailMessage;
+import com.bukovina.platform.support.notification.service.BookingNotificationEmailFactory;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -17,8 +23,7 @@ class BookingNotificationEmailFactoryTests {
 
   @Test
   void createsResponsiveGuestTemplateAndOmitsZeroValueRows() {
-    NotificationEmailContent content =
-        factory.guest(booking(), "hu", "raw-token", "nisztorpanzio@gmail.com");
+    EmailMessage content = factory.guest(booking(), "hu", "raw-token", "nisztorpanzio@gmail.com");
 
     assertTrue(content.plainTextBody().contains("Foglalás kezelése"));
     assertTrue(content.htmlBody().contains("class=\"action-button\""));
@@ -56,7 +61,7 @@ class BookingNotificationEmailFactoryTests {
 
   @Test
   void createsMatchingAdminTemplateWithProtectedDetailButton() {
-    NotificationEmailContent content = factory.admin(booking());
+    EmailMessage content = factory.admin(booking());
 
     assertTrue(content.plainTextBody().contains("Foglalás kezelése"));
     assertTrue(content.htmlBody().contains("class=\"action-button\""));
@@ -70,21 +75,21 @@ class BookingNotificationEmailFactoryTests {
 
   @Test
   void createsLocalizedDecisionTemplatesWithTheOptionalGuestMessage() {
-    NotificationEmailContent confirmed =
+    EmailMessage confirmed =
         factory.decision(
             booking(),
             NotificationType.BOOKING_CONFIRMED_GUEST,
             "hu",
             "A szobát előkészítjük.",
             "nisztorpanzio@gmail.com");
-    NotificationEmailContent rejected =
+    EmailMessage rejected =
         factory.decision(
             booking(),
             NotificationType.BOOKING_REJECTED_GUEST,
             "en",
             null,
             "nisztorpanzio@gmail.com");
-    NotificationEmailContent romanianConfirmed =
+    EmailMessage romanianConfirmed =
         factory.decision(
             booking(),
             NotificationType.BOOKING_CONFIRMED_GUEST,
@@ -109,10 +114,8 @@ class BookingNotificationEmailFactoryTests {
 
   @Test
   void usesTheSameLocalizedTemplateForRomanianAndEnglishGuests() {
-    NotificationEmailContent romanian =
-        factory.guest(booking(), "ro", "raw-token", "nisztorpanzio@gmail.com");
-    NotificationEmailContent english =
-        factory.guest(booking(), "en", "raw-token", "nisztorpanzio@gmail.com");
+    EmailMessage romanian = factory.guest(booking(), "ro", "raw-token", "nisztorpanzio@gmail.com");
+    EmailMessage english = factory.guest(booking(), "en", "raw-token", "nisztorpanzio@gmail.com");
 
     assertTrue(romanian.htmlBody().contains("<html lang=\"ro\">"));
     assertTrue(romanian.plainTextBody().contains("Sumarul rezervării"));
@@ -128,8 +131,8 @@ class BookingNotificationEmailFactoryTests {
     assertFalse(english.plainTextBody().contains("Foglalási összefoglaló"));
   }
 
-  private NotificationBookingView booking() {
-    return new NotificationBookingView(
+  private BookingView booking() {
+    return new BookingView(
         UUID.fromString("27a9a011-e917-44b9-bf75-9e9a476273f7"),
         "NB-1234567890ABCDEF",
         "Nisztor Panzió",
@@ -148,9 +151,7 @@ class BookingNotificationEmailFactoryTests {
         BigDecimal.ZERO,
         new BigDecimal("700.00"),
         "RON",
-        List.of(
-            new NotificationRoomView("<script>szoba</script>", 1),
-            new NotificationRoomView("Háromágyas szoba", 2)));
+        List.of(new RoomView("<script>szoba</script>", 1), new RoomView("Háromágyas szoba", 2)));
   }
 
   private NotificationProperties properties() {

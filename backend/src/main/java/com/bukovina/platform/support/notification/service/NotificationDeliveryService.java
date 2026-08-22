@@ -1,9 +1,18 @@
-package com.bukovina.platform.support.notification;
+package com.bukovina.platform.support.notification.service;
 
-import jakarta.mail.MessagingException;
+import com.bukovina.platform.support.notification.config.NotificationProperties;
+import com.bukovina.platform.support.notification.dao.NotificationOutboxDao;
+import com.bukovina.platform.support.notification.dao.NotificationReadDao;
+import com.bukovina.platform.support.notification.dao.NotificationReadDao.BookingView;
+import com.bukovina.platform.support.notification.model.NotificationOutbox;
+import com.bukovina.platform.support.notification.model.NotificationOutbox.EncryptedToken;
+import com.bukovina.platform.support.notification.model.NotificationStatus;
+import com.bukovina.platform.support.notification.port.EmailGateway;
+import com.bukovina.platform.support.notification.port.EmailGateway.EmailDeliveryException;
+import com.bukovina.platform.support.notification.port.EmailGateway.EmailMessage;
+import com.bukovina.platform.support.notification.security.ManagementTokenCipher;
 import java.time.Instant;
 import java.util.UUID;
-import org.springframework.mail.MailException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,55 +23,54 @@ public class NotificationDeliveryService {
   private static final String NOTIFICATION_DATA_ERROR = "NOTIFICATION_DATA_ERROR";
   private static final String TOKEN_DECRYPTION_FAILED = "TOKEN_DECRYPTION_FAILED";
 
-  private final NotificationOutboxRepository repository;
-  private final NotificationBookingQueryDao bookingQueryDao;
+  private final NotificationOutboxDao outboxDao;
+  private final NotificationReadDao readDao;
   private final ManagementTokenCipher tokenCipher;
   private final BookingNotificationEmailFactory emailFactory;
-  private final NotificationMailSender mailSender;
+  private final EmailGateway emailGateway;
   private final NotificationProperties properties;
 
   public NotificationDeliveryService(
-      NotificationOutboxRepository repository,
-      NotificationBookingQueryDao bookingQueryDao,
+      NotificationOutboxDao outboxDao,
+      NotificationReadDao readDao,
       ManagementTokenCipher tokenCipher,
       BookingNotificationEmailFactory emailFactory,
-      NotificationMailSender mailSender,
+      EmailGateway emailGateway,
       NotificationProperties properties) {
-    this.repository = repository;
-    this.bookingQueryDao = bookingQueryDao;
+    this.outboxDao = outboxDao;
+    this.readDao = readDao;
     this.tokenCipher = tokenCipher;
     this.emailFactory = emailFactory;
-    this.mailSender = mailSender;
+    this.emailGateway = emailGateway;
     this.properties = properties;
   }
 
   @Transactional
   public void deliver(UUID jobId) {
-    NotificationOutbox job = repository.findById(jobId).orElse(null);
+    NotificationOutbox job = outboxDao.findById(jobId).orElse(null);
     if (job == null || job.getStatus() != NotificationStatus.PROCESSING) {
       return;
     }
 
     try {
-      NotificationBookingView booking =
-          bookingQueryDao
-              .findById(job.getBookingRequestId(), job.getLanguageCode())
+      BookingView booking =
+          readDao
+              .findBooking(job.getBookingRequestId(), job.getLanguageCode())
               .orElseThrow(NotificationDataException::new);
-      NotificationEmailContent content = content(job, booking);
-      mailSender.send(job.getRecipient(), job.getReplyTo(), content);
+      EmailMessage content = content(job, booking);
+      emailGateway.send(job.getRecipient(), job.getReplyTo(), content);
       job.markDelivered(Instant.now());
     } catch (TokenDecryptionException exception) {
       markFailed(job, TOKEN_DECRYPTION_FAILED);
-    } catch (MessagingException | MailException exception) {
+    } catch (EmailDeliveryException exception) {
       markFailed(job, MAIL_SEND_FAILED);
     } catch (RuntimeException exception) {
       markFailed(job, NOTIFICATION_DATA_ERROR);
     }
-    repository.flush();
+    outboxDao.flush();
   }
 
-  private NotificationEmailContent content(
-      NotificationOutbox job, NotificationBookingView booking) {
+  private EmailMessage content(NotificationOutbox job, BookingView booking) {
     return switch (job.getNotificationType()) {
       case BOOKING_RECEIVED_ADMIN -> emailFactory.admin(booking);
       case BOOKING_CONFIRMED_GUEST, BOOKING_REJECTED_GUEST ->
@@ -76,9 +84,8 @@ public class NotificationDeliveryService {
     };
   }
 
-  private NotificationEmailContent receivedGuestContent(
-      NotificationOutbox job, NotificationBookingView booking) {
-    EncryptedManagementToken encryptedToken = job.getEncryptedManagementToken();
+  private EmailMessage receivedGuestContent(NotificationOutbox job, BookingView booking) {
+    EncryptedToken encryptedToken = job.getEncryptedManagementToken();
     if (encryptedToken == null) {
       throw new TokenDecryptionException();
     }

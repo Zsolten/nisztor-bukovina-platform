@@ -1,8 +1,15 @@
-package com.bukovina.platform.support.notification;
+package com.bukovina.platform.support.notification.adapter.booking;
 
 import com.bukovina.platform.accommodation.booking.model.BookingRequest;
 import com.bukovina.platform.accommodation.booking.model.BookingStatus;
 import com.bukovina.platform.accommodation.booking.service.BookingNotificationOutbox;
+import com.bukovina.platform.support.notification.config.NotificationProperties;
+import com.bukovina.platform.support.notification.dao.NotificationOutboxDao;
+import com.bukovina.platform.support.notification.dao.NotificationReadDao;
+import com.bukovina.platform.support.notification.model.NotificationOutbox;
+import com.bukovina.platform.support.notification.model.NotificationOutbox.EncryptedToken;
+import com.bukovina.platform.support.notification.model.NotificationType;
+import com.bukovina.platform.support.notification.security.ManagementTokenCipher;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -14,18 +21,18 @@ public class DatabaseBookingNotificationOutbox implements BookingNotificationOut
 
   private final NotificationProperties properties;
   private final ManagementTokenCipher tokenCipher;
-  private final GuesthouseNotificationConfigurationDao configurationDao;
-  private final NotificationOutboxRepository outboxRepository;
+  private final NotificationReadDao readDao;
+  private final NotificationOutboxDao outboxDao;
 
   public DatabaseBookingNotificationOutbox(
       NotificationProperties properties,
       ManagementTokenCipher tokenCipher,
-      GuesthouseNotificationConfigurationDao configurationDao,
-      NotificationOutboxRepository outboxRepository) {
+      NotificationReadDao readDao,
+      NotificationOutboxDao outboxDao) {
     this.properties = properties;
     this.tokenCipher = tokenCipher;
-    this.configurationDao = configurationDao;
-    this.outboxRepository = outboxRepository;
+    this.readDao = readDao;
+    this.outboxDao = outboxDao;
   }
 
   @Override
@@ -35,21 +42,21 @@ public class DatabaseBookingNotificationOutbox implements BookingNotificationOut
     }
     Instant now = Instant.now();
     String context = booking.getId().toString();
-    EncryptedManagementToken encryptedToken = tokenCipher.encrypt(rawManagementToken, context);
+    EncryptedToken encryptedToken = tokenCipher.encrypt(rawManagementToken, context);
     List<NotificationOutbox> jobs = new ArrayList<>();
     jobs.add(
         NotificationOutbox.guest(
             booking.getId(),
             normalizeEmail(booking.getContactEmail()),
-            configurationDao.findPublicReplyTo(booking.getGuesthouseId()),
+            readDao.findPublicReplyTo(booking.getGuesthouseId()),
             booking.getPreferredLanguage(),
             encryptedToken,
             now));
-    configurationDao
+    readDao
         .findActiveRecipients(booking.getGuesthouseId())
         .forEach(recipient -> jobs.add(NotificationOutbox.admin(booking.getId(), recipient, now)));
-    outboxRepository.saveAll(jobs);
-    outboxRepository.flush();
+    outboxDao.saveAll(jobs);
+    outboxDao.flush();
   }
 
   @Override
@@ -64,15 +71,16 @@ public class DatabaseBookingNotificationOutbox implements BookingNotificationOut
           case REJECTED -> NotificationType.BOOKING_REJECTED_GUEST;
           default -> throw new IllegalArgumentException("Unsupported booking decision");
         };
-    outboxRepository.saveAndFlush(
+    outboxDao.save(
         NotificationOutbox.guestDecision(
             booking.getId(),
             type,
             normalizeEmail(booking.getContactEmail()),
-            configurationDao.findPublicReplyTo(booking.getGuesthouseId()),
+            readDao.findPublicReplyTo(booking.getGuesthouseId()),
             booking.getPreferredLanguage(),
             guestMessage,
             Instant.now()));
+    outboxDao.flush();
   }
 
   private String normalizeEmail(String email) {

@@ -7,6 +7,13 @@ import static org.mockito.Mockito.when;
 
 import com.bukovina.platform.accommodation.booking.model.BookingRequest;
 import com.bukovina.platform.accommodation.booking.model.BookingStatus;
+import com.bukovina.platform.support.notification.adapter.booking.DatabaseBookingNotificationOutbox;
+import com.bukovina.platform.support.notification.config.NotificationProperties;
+import com.bukovina.platform.support.notification.dao.NotificationOutboxDao;
+import com.bukovina.platform.support.notification.dao.NotificationReadDao;
+import com.bukovina.platform.support.notification.model.NotificationOutbox;
+import com.bukovina.platform.support.notification.model.NotificationType;
+import com.bukovina.platform.support.notification.security.ManagementTokenCipher;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -17,9 +24,8 @@ class DatabaseBookingDecisionOutboxTests {
   void snapshotsTheGuestRecipientLanguageReplyToAndMessage() {
     NotificationProperties properties = mock(NotificationProperties.class);
     ManagementTokenCipher cipher = mock(ManagementTokenCipher.class);
-    GuesthouseNotificationConfigurationDao configuration =
-        mock(GuesthouseNotificationConfigurationDao.class);
-    NotificationOutboxRepository repository = mock(NotificationOutboxRepository.class);
+    NotificationReadDao readDao = mock(NotificationReadDao.class);
+    NotificationOutboxDao outboxDao = mock(NotificationOutboxDao.class);
     BookingRequest booking = mock(BookingRequest.class);
     UUID bookingId = UUID.randomUUID();
     UUID guesthouseId = UUID.randomUUID();
@@ -28,14 +34,15 @@ class DatabaseBookingDecisionOutboxTests {
     when(booking.getGuesthouseId()).thenReturn(guesthouseId);
     when(booking.getContactEmail()).thenReturn("GUEST@EXAMPLE.COM");
     when(booking.getPreferredLanguage()).thenReturn("ro");
-    when(configuration.findPublicReplyTo(guesthouseId)).thenReturn("nisztorpanzio@gmail.com");
+    when(readDao.findPublicReplyTo(guesthouseId)).thenReturn("nisztorpanzio@gmail.com");
     DatabaseBookingNotificationOutbox outbox =
-        new DatabaseBookingNotificationOutbox(properties, cipher, configuration, repository);
+        new DatabaseBookingNotificationOutbox(properties, cipher, readDao, outboxDao);
 
     outbox.enqueueBookingDecision(booking, BookingStatus.REJECTED, "Nu mai avem camere.");
 
     ArgumentCaptor<NotificationOutbox> job = ArgumentCaptor.forClass(NotificationOutbox.class);
-    verify(repository).saveAndFlush(job.capture());
+    verify(outboxDao).save(job.capture());
+    verify(outboxDao).flush();
     assertEquals(bookingId, job.getValue().getBookingRequestId());
     assertEquals(NotificationType.BOOKING_REJECTED_GUEST, job.getValue().getNotificationType());
     assertEquals("guest@example.com", job.getValue().getRecipient());
