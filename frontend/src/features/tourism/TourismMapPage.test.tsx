@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -60,6 +60,15 @@ const tours = [
     images: [],
     stops: [
       {
+        slug: 'csernakereszturi-tajhaz',
+        name: 'Csernakeresztúri tájház',
+        latitude: 45.8233,
+        longitude: 22.9309,
+        googleMapsUrl: 'https://maps.google.com/?q=45.8233,22.9309',
+        optional: true,
+        visitDurationMinutes: 30,
+      },
+      {
         slug: 'deva-vara',
         name: 'Déva vára',
         latitude: 45.8763,
@@ -71,9 +80,9 @@ const tours = [
     ],
     totals: {
       travelDistanceMeters: 168000,
-      travelDurationSeconds: 12000,
+      travelDurationSeconds: 6000,
       visitDurationMinutes: 90,
-      totalDurationSeconds: 17400,
+      totalDurationSeconds: 11400,
       routeDataComplete: true,
     },
     routeStatus: 'READY',
@@ -347,7 +356,16 @@ describe('TourismMapPage', () => {
     await user.type(searchInput, 'gyulafehervar')
 
     expect(searchInput).toHaveFocus()
-    expect(screen.getByRole('button', { name: 'Megnézem' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Részletek' })).toBeVisible()
+    const fullRouteLink = screen.getByRole('link', {
+      name: 'Teljes túra megnyitása Google Mapsben',
+    })
+    expect(fullRouteLink).toHaveTextContent('Teljes útvonal Google Térképen')
+    expect(fullRouteLink).toHaveAttribute('target', '_blank')
+    const fullRouteUrl = new URL(fullRouteLink.getAttribute('href')!)
+    expect(fullRouteUrl.searchParams.get('origin')).toBe('45.8232811,22.930933')
+    expect(fullRouteUrl.searchParams.get('destination')).toBe('45.8232811,22.930933')
+    expect(fullRouteUrl.searchParams.get('waypoints')).toBe('45.8763,22.9008')
   })
 
   it('shows a compact search result list without replacing the map on mobile', async () => {
@@ -376,14 +394,14 @@ describe('TourismMapPage', () => {
     expect(screen.getByRole('region', { name: 'Keresési találatok' })).toHaveTextContent(
       'Páring-hegység és Hátszegi-medence',
     )
-    expect(screen.queryByRole('button', { name: 'Megnézem' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Részletek' })).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Páring-hegység és Hátszegi-medence' }))
 
     expect(screen.queryByRole('region', { name: 'Keresési találatok' })).not.toBeInTheDocument()
     expect(searchInput).toHaveValue('')
     expect(searchInput).not.toHaveFocus()
-    expect(screen.getAllByRole('button', { name: 'Megnézem' }).length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('button', { name: 'Részletek' }).length).toBeGreaterThan(0)
   })
 
   it('selects the first mobile search result and closes the keyboard on Enter', async () => {
@@ -482,16 +500,19 @@ describe('TourismMapPage', () => {
       Node.DOCUMENT_POSITION_FOLLOWING,
     )
     expect(screen.getByText('Utazási idő').parentElement).toHaveTextContent('3 óra 20 perc')
-    expect(screen.getByText('Teljes látogatási idő').parentElement).toHaveTextContent(
-      '4 óra 50 perc',
-    )
+    expect(screen.getByText('Teljes idő').parentElement).toHaveTextContent('4 óra 50 perc')
+    expect(within(dialog).queryByText('Csernakeresztúri tájház')).not.toBeInTheDocument()
     expect(dialog).toHaveTextContent('A túra részletes bemutatása.')
-    const directionsLink = screen.getByRole('link', {
+    const directionsLink = within(dialog).getByRole('link', {
       name: 'Teljes túra megnyitása Google Mapsben',
     })
     expect(directionsLink.closest('.modal-header')).not.toBeNull()
     expect(directionsLink).toHaveTextContent('Google Térkép')
-    expect(directionsLink).toHaveAttribute('href', expect.stringContaining('api=1'))
+    const directionsUrl = new URL(directionsLink.getAttribute('href')!)
+    expect(directionsUrl.searchParams.get('origin')).toBe('45.8232811,22.930933')
+    expect(directionsUrl.searchParams.get('destination')).toBe('45.8232811,22.930933')
+    expect(directionsUrl.searchParams.get('waypoints')).toBe('45.8763,22.9008')
+    expect(directionsUrl.toString()).not.toContain('45.8233%2C22.9309')
     expect(directionsLink).toHaveAttribute('target', '_blank')
   })
 

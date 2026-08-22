@@ -64,9 +64,19 @@ export default function TourismDetailsModal({
   const { t } = useTranslation()
   const tour = detail?.type === 'tour' ? detail.value : null
   const attraction = detail?.type === 'attraction' ? detail.value : null
-  const directionsUrl =
-    tour && route?.routeStatus === 'READY'
-      ? buildGoogleMapsDirectionsUrl(route.base, tour.stops)
+  const readyRoute = tour && route?.routeStatus === 'READY' ? route : null
+  const routeStops = tour
+    ? (readyRoute?.stops
+        .map((routeStop) => tour.stops.find((stop) => stop.slug === routeStop.slug))
+        .filter((stop): stop is NonNullable<typeof stop> => stop !== undefined) ??
+      tour.stops.filter((stop) => !stop.optional))
+    : []
+  const directionsUrl = readyRoute
+    ? buildGoogleMapsDirectionsUrl(readyRoute.base, readyRoute.stops)
+    : null
+  const totalDurationSeconds =
+    tour && readyRoute
+      ? readyRoute.totalDurationSeconds + tour.totals.visitDurationMinutes * 60
       : null
   const headerMapUrl = attraction?.googleMapsUrl ?? directionsUrl
 
@@ -120,25 +130,25 @@ export default function TourismDetailsModal({
             <dl className="tourism-modal-facts">
               <div>
                 <dt>{t('tourism.distance')}</dt>
-                <dd>{formatDistance(tour.totals.travelDistanceMeters)}</dd>
+                <dd>{formatDistance(readyRoute?.totalDistanceMeters ?? null)}</dd>
               </div>
               <div>
                 <dt>{t('tourism.travelDuration')}</dt>
-                <dd>{formatDuration(tour.totals.travelDurationSeconds)}</dd>
+                <dd>{formatDuration(readyRoute?.totalDurationSeconds ?? null)}</dd>
               </div>
               <div>
-                <dt>{t('tourism.totalVisitDuration')}</dt>
-                <dd>{formatDuration(tour.totals.totalDurationSeconds)}</dd>
+                <dt>{t('tourism.duration')}</dt>
+                <dd>{formatDuration(totalDurationSeconds)}</dd>
               </div>
               <div>
                 <dt>{t('tourism.stopCount')}</dt>
-                <dd>{tour.stops.length}</dd>
+                <dd>{routeStops.length}</dd>
               </div>
             </dl>
             <section className="tourism-modal-stops">
               <h2>{t('tourism.tourStops')}</h2>
               <ol style={{ '--tour-color': tour.mapColor } as CSSProperties}>
-                {tour.stops.map((stop, index) => (
+                {routeStops.map((stop, index) => (
                   <li key={stop.slug}>
                     <span>{index + 1}</span>
                     <div>
