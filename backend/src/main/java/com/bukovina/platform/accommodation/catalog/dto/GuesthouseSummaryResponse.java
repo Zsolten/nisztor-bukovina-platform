@@ -1,5 +1,6 @@
-package com.bukovina.platform.accommodation.guesthouse.dto;
+package com.bukovina.platform.accommodation.catalog.dto;
 
+import com.bukovina.platform.accommodation.guesthouse.dto.GuesthouseImageResponse;
 import java.util.UUID;
 
 public record GuesthouseSummaryResponse(

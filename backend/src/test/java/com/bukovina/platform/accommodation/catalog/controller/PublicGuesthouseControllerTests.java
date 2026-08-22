@@ -1,4 +1,4 @@
-package com.bukovina.platform.accommodation.guesthouse.controller;
+package com.bukovina.platform.accommodation.catalog.controller;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;

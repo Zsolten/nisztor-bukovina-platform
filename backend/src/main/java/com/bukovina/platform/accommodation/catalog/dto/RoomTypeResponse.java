@@ -1,4 +1,4 @@
-package com.bukovina.platform.accommodation.guesthouse.dto;
+package com.bukovina.platform.accommodation.catalog.dto;
 
 import java.util.List;
 import java.util.UUID;

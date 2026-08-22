@@ -1,4 +1,4 @@
-package com.bukovina.platform.accommodation.guesthouse.dto;
+package com.bukovina.platform.accommodation.catalog.dto;
 
 public record AmenityResponse(
     String id,

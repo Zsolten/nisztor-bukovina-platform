@@ -1,55 +1,36 @@
 package com.bukovina.platform.accommodation.guesthouse.service;
 
-import com.bukovina.platform.accommodation.amenity.service.AmenityQuery;
-import com.bukovina.platform.accommodation.amenity.service.AmenityView;
 import com.bukovina.platform.accommodation.guesthouse.dao.GuesthouseContentQueryDao;
 import com.bukovina.platform.accommodation.guesthouse.dao.GuesthouseRepository;
-import com.bukovina.platform.accommodation.guesthouse.dto.AmenityResponse;
-import com.bukovina.platform.accommodation.guesthouse.dto.GuesthouseDetailResponse;
 import com.bukovina.platform.accommodation.guesthouse.dto.GuesthouseHistoryResponse;
 import com.bukovina.platform.accommodation.guesthouse.dto.GuesthouseImageResponse;
 import com.bukovina.platform.accommodation.guesthouse.dto.GuesthousePageTextResponse;
-import com.bukovina.platform.accommodation.guesthouse.dto.GuesthousePricingResponse;
-import com.bukovina.platform.accommodation.guesthouse.dto.GuesthouseSummaryResponse;
-import com.bukovina.platform.accommodation.guesthouse.dto.PriceItemResponse;
-import com.bukovina.platform.accommodation.guesthouse.dto.PricingAdjustmentResponse;
-import com.bukovina.platform.accommodation.guesthouse.dto.RoomTypeResponse;
 import com.bukovina.platform.accommodation.guesthouse.model.Guesthouse;
 import com.bukovina.platform.accommodation.guesthouse.model.GuesthouseTranslation;
-import com.bukovina.platform.accommodation.pricing.service.PricingQuery;
-import com.bukovina.platform.accommodation.pricing.service.PricingView;
-import com.bukovina.platform.accommodation.roomtype.service.RoomTypeQuery;
-import com.bukovina.platform.accommodation.roomtype.service.RoomTypeView;
+import com.bukovina.platform.accommodation.guesthouse.service.PublishedGuesthouseQuery.Detail;
+import com.bukovina.platform.accommodation.guesthouse.service.PublishedGuesthouseQuery.Summary;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-public class GuesthouseQueryService implements GuesthouseBookingQuery, GuesthouseExistenceQuery {
+public class GuesthouseQueryService
+    implements GuesthouseBookingQuery, GuesthouseExistenceQuery, PublishedGuesthouseQuery {
 
   private static final String DEFAULT_LANGUAGE = "hu";
 
   private final GuesthouseRepository guesthouseRepository;
   private final GuesthouseContentQueryDao contentQueryDao;
-  private final RoomTypeQuery roomTypeQuery;
-  private final AmenityQuery amenityQuery;
-  private final PricingQuery pricingQuery;
 
   public GuesthouseQueryService(
-      GuesthouseRepository guesthouseRepository,
-      GuesthouseContentQueryDao contentQueryDao,
-      RoomTypeQuery roomTypeQuery,
-      AmenityQuery amenityQuery,
-      PricingQuery pricingQuery) {
+      GuesthouseRepository guesthouseRepository, GuesthouseContentQueryDao contentQueryDao) {
     this.guesthouseRepository = guesthouseRepository;
     this.contentQueryDao = contentQueryDao;
-    this.roomTypeQuery = roomTypeQuery;
-    this.amenityQuery = amenityQuery;
-    this.pricingQuery = pricingQuery;
   }
 
+  @Override
   @Transactional(readOnly = true)
-  public List<GuesthouseSummaryResponse> listActive(String language) {
+  public List<Summary> listActive(String language) {
     return guesthouseRepository.findAllByActiveTrueOrderByDisplayOrderAsc().stream()
         .map(guesthouse -> toSummary(guesthouse, language))
         .toList();
@@ -67,17 +48,17 @@ public class GuesthouseQueryService implements GuesthouseBookingQuery, Guesthous
     return guesthouseRepository.existsById(guesthouseId);
   }
 
+  @Override
   @Transactional(readOnly = true)
-  public GuesthouseDetailResponse getActive(String slug, String language) {
+  public Detail getActive(String slug, String language) {
     Guesthouse guesthouse =
         guesthouseRepository
             .findBySlugAndActiveTrue(slug)
             .orElseThrow(() -> new GuesthouseNotFoundException(slug));
     GuesthouseTranslation translation = translationFor(guesthouse, language);
     List<GuesthouseImageResponse> images = contentQueryDao.findImages(guesthouse.getId(), language);
-    PricingView pricing = pricingQuery.findPublished(guesthouse.getId(), language);
 
-    return new GuesthouseDetailResponse(
+    return new Detail(
         guesthouse.getId(),
         guesthouse.getSlug(),
         translation.getName(),
@@ -101,19 +82,12 @@ public class GuesthouseQueryService implements GuesthouseBookingQuery, Guesthous
         images,
         new GuesthouseHistoryResponse(translation.getHistoryTitle(), translation.getHistoryText()),
         contentQueryDao.findContacts(guesthouse.getId(), language),
-        contentQueryDao.findAddress(guesthouse.getId(), language),
-        roomTypeQuery.findPublished(guesthouse.getId(), language).stream()
-            .map(this::toRoomType)
-            .toList(),
-        amenityQuery.findPublished(guesthouse.getId(), language).stream()
-            .map(this::toAmenity)
-            .toList(),
-        toPricing(pricing));
+        contentQueryDao.findAddress(guesthouse.getId(), language));
   }
 
-  private GuesthouseSummaryResponse toSummary(Guesthouse guesthouse, String language) {
+  private Summary toSummary(Guesthouse guesthouse, String language) {
     GuesthouseTranslation translation = translationFor(guesthouse, language);
-    return new GuesthouseSummaryResponse(
+    return new Summary(
         guesthouse.getId(),
         guesthouse.getSlug(),
         translation.getName(),
@@ -139,43 +113,5 @@ public class GuesthouseQueryService implements GuesthouseBookingQuery, Guesthous
         .filter(GuesthouseImageResponse::cover)
         .findFirst()
         .orElseThrow(() -> new IllegalStateException("Guesthouse has no cover image"));
-  }
-
-  private RoomTypeResponse toRoomType(RoomTypeView roomType) {
-    return new RoomTypeResponse(
-        roomType.id(),
-        roomType.name(),
-        roomType.shortDescription(),
-        roomType.quantity(),
-        roomType.standardOccupancy(),
-        roomType.features());
-  }
-
-  private AmenityResponse toAmenity(AmenityView amenity) {
-    return new AmenityResponse(
-        amenity.id(),
-        amenity.name(),
-        amenity.description(),
-        amenity.detailedDescription(),
-        amenity.category(),
-        amenity.pricingType(),
-        amenity.displayOrder());
-  }
-
-  private GuesthousePricingResponse toPricing(PricingView pricing) {
-    return new GuesthousePricingResponse(
-        pricing.currency(),
-        pricing.items().stream()
-            .map(item -> new PriceItemResponse(item.id(), item.label(), item.amount(), item.unit()))
-            .toList(),
-        pricing.taxes().stream().map(this::toAdjustment).toList(),
-        pricing.surcharges().stream().map(this::toAdjustment).toList(),
-        pricing.discounts().stream().map(this::toAdjustment).toList(),
-        pricing.paymentNote());
-  }
-
-  private PricingAdjustmentResponse toAdjustment(PricingView.Adjustment adjustment) {
-    return new PricingAdjustmentResponse(
-        adjustment.id(), adjustment.label(), adjustment.percentage());
   }
 }

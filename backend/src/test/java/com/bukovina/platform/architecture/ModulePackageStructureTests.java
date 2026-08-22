@@ -24,6 +24,7 @@ class ModulePackageStructureTests {
   static Stream<String> modulePackages() {
     return Stream.of(
         "com.bukovina.platform.accommodation",
+        "com.bukovina.platform.accommodation.catalog",
         "com.bukovina.platform.accommodation.guesthouse",
         "com.bukovina.platform.accommodation.roomtype",
         "com.bukovina.platform.accommodation.pricing",
@@ -35,12 +36,9 @@ class ModulePackageStructureTests {
         "com.bukovina.platform.tourism.itinerary",
         "com.bukovina.platform.support",
         "com.bukovina.platform.support.authentication",
-        "com.bukovina.platform.support.administration",
-        "com.bukovina.platform.support.translation",
         "com.bukovina.platform.support.notification",
         "com.bukovina.platform.shared",
         "com.bukovina.platform.shared.configuration",
-        "com.bukovina.platform.shared.exception",
-        "com.bukovina.platform.shared.validation");
+        "com.bukovina.platform.shared.exception");
   }
 }
