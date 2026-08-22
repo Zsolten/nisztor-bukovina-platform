@@ -2,9 +2,11 @@ package com.bukovina.platform.accommodation.booking.controller;
 
 import com.bukovina.platform.accommodation.booking.dto.BookingErrorResponse;
 import com.bukovina.platform.accommodation.booking.dto.BookingFieldErrorResponse;
+import com.bukovina.platform.accommodation.booking.ratelimit.BookingRateLimitExceededException;
 import com.bukovina.platform.accommodation.booking.service.BookingConflictException;
 import com.bukovina.platform.accommodation.booking.service.BookingValidationException;
 import java.util.List;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -31,6 +33,13 @@ public class BookingExceptionHandler {
     return ResponseEntity.status(HttpStatus.CONFLICT)
         .body(
             new BookingErrorResponse(exception.getCode(), List.of(), exception.getCurrentQuote()));
+  }
+
+  @ExceptionHandler(BookingRateLimitExceededException.class)
+  ResponseEntity<BookingErrorResponse> rateLimited(BookingRateLimitExceededException exception) {
+    return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+        .header(HttpHeaders.RETRY_AFTER, Long.toString(exception.getRetryAfterSeconds()))
+        .body(new BookingErrorResponse("BOOKING_RATE_LIMIT_EXCEEDED", List.of(), null));
   }
 
   @ExceptionHandler(HttpMessageNotReadableException.class)

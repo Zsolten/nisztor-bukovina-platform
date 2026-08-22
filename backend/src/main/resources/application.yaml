@@ -7,6 +7,11 @@ spring:
     url: ${DB_URL:jdbc:postgresql://127.0.0.1:15432/bukovina_platform}
     username: ${DB_USERNAME:bukovina_app}
     password: ${DB_PASSWORD}
+  data:
+    redis:
+      url: ${REDIS_URL:redis://127.0.0.1:16379}
+      connect-timeout: ${REDIS_CONNECT_TIMEOUT:2s}
+      timeout: ${REDIS_COMMAND_TIMEOUT:2s}
   flyway:
     enabled: true
   jpa:
@@ -34,6 +39,8 @@ management:
   health:
     mail:
       enabled: false
+    redis:
+      enabled: ${RATE_LIMIT_REDIS_HEALTH_ENABLED:false}
   endpoints:
     web:
       exposure:
@@ -42,6 +49,17 @@ management:
 booking:
   public:
     large-group-threshold: ${BOOKING_LARGE_GROUP_THRESHOLD:30}
+    rate-limit:
+      enabled: ${BOOKING_RATE_LIMIT_ENABLED:true}
+      quote-ip-capacity: ${BOOKING_QUOTE_IP_RATE_LIMIT_CAPACITY:60}
+      quote-ip-refill-period: ${BOOKING_QUOTE_IP_RATE_LIMIT_REFILL_PERIOD:PT1M}
+      submit-ip-capacity: ${BOOKING_SUBMIT_IP_RATE_LIMIT_CAPACITY:10}
+      submit-ip-refill-period: ${BOOKING_SUBMIT_IP_RATE_LIMIT_REFILL_PERIOD:PT1H}
+      submit-email-capacity: ${BOOKING_SUBMIT_EMAIL_RATE_LIMIT_CAPACITY:3}
+      submit-email-refill-period: ${BOOKING_SUBMIT_EMAIL_RATE_LIMIT_REFILL_PERIOD:PT1H}
+      cache-ttl: ${BOOKING_RATE_LIMIT_CACHE_TTL:PT2H}
+      max-entries: ${BOOKING_RATE_LIMIT_MAX_ENTRIES:20000}
+      max-request-body-bytes: ${BOOKING_MAX_REQUEST_BODY_BYTES:32768}
   notification:
     enabled: ${NOTIFICATIONS_ENABLED:false}
     max-attempts: ${BOOKING_NOTIFICATION_MAX_ATTEMPTS:5}
@@ -52,6 +70,13 @@ booking:
     admin-base-url: ${APP_ADMIN_BASE_URL:http://localhost:5173}
     from-address: ${MAIL_FROM_ADDRESS:${MAIL_FROM:}}
     from-name: ${MAIL_FROM_NAME:Nisztor-Bukovina Platform}
+
+rate-limit:
+  provider: ${RATE_LIMIT_PROVIDER:in-memory}
+  redis:
+    key-prefix: ${RATE_LIMIT_REDIS_KEY_PREFIX:bukovina:rate-limit}
+    key-hmac-secret: ${RATE_LIMIT_REDIS_KEY_HMAC_SECRET:}
+    fail-open: ${RATE_LIMIT_REDIS_FAIL_OPEN:false}
 
 admin:
   authentication:
