@@ -43,7 +43,10 @@ export default function HomepageHero() {
       </div>
       <div className="hero-content">
         <div className="hero-logos">
-          <img src="/images/logo/nisztor-logo-white-hd.png" alt={t('homepage.hero.nisztorLogoAlt')} />
+          <img
+            src="/images/logo/nisztor-logo-white-hd.png"
+            alt={t('homepage.hero.nisztorLogoAlt')}
+          />
           <span className="hero-logo-divider" aria-hidden="true" />
           <img src="/images/logo/bukovina-logo.png" alt={t('homepage.hero.bukovinaLogoAlt')} />
         </div>

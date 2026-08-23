@@ -14,7 +14,10 @@ export default function SiteFooter({ language }: SiteFooterProps) {
       <div className="site-footer-main">
         <div className="footer-brand-column">
           <div className="footer-logos">
-            <img src="/images/logo/nisztor-logo-white-hd.png" alt={t('homepage.hero.nisztorLogoAlt')} />
+            <img
+              src="/images/logo/nisztor-logo-white-hd.png"
+              alt={t('homepage.hero.nisztorLogoAlt')}
+            />
             <span aria-hidden="true" />
             <img src="/images/logo/bukovina-logo.png" alt={t('homepage.hero.bukovinaLogoAlt')} />
           </div>

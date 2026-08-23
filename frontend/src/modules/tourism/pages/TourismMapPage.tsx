@@ -827,7 +827,9 @@ export default function TourismMapPage() {
                       key={attraction.slug}
                       type="button"
                       className={attraction.slug === activeAttraction?.slug ? 'active' : ''}
-                      aria-label={t('tourism.selectAttractionPagination', { name: attraction.name })}
+                      aria-label={t('tourism.selectAttractionPagination', {
+                        name: attraction.name,
+                      })}
                       aria-current={attraction.slug === activeAttraction?.slug ? 'true' : undefined}
                       onClick={() => selectAttraction(attraction)}
                     />
