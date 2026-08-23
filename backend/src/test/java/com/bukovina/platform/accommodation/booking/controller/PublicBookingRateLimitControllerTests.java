@@ -48,7 +48,7 @@ class PublicBookingRateLimitControllerTests {
             post("/api/booking-quotes").contentType(MediaType.APPLICATION_JSON).content(request))
         .andExpect(status().isTooManyRequests())
         .andExpect(header().exists("Retry-After"))
-        .andExpect(jsonPath("$.code").value("BOOKING_RATE_LIMITED"))
+        .andExpect(jsonPath("$.code").value("BOOKING_RATE_LIMIT_EXCEEDED"))
         .andExpect(jsonPath("$.errors").isEmpty())
         .andExpect(jsonPath("$.currentQuote").doesNotExist());
   }
