@@ -3,8 +3,9 @@ package com.bukovina.platform.accommodation.booking.service;
 import com.bukovina.platform.accommodation.booking.dto.BookingPriceBreakdownResponse;
 import com.bukovina.platform.accommodation.booking.dto.BookingPriceLineResponse;
 import com.bukovina.platform.accommodation.booking.dto.BookingQuoteResponse;
-import com.bukovina.platform.accommodation.pricing.service.PricingQuery;
-import com.bukovina.platform.accommodation.pricing.service.PricingView;
+import com.bukovina.platform.accommodation.booking.exception.BookingValidationException;
+import com.bukovina.platform.accommodation.guesthouse.service.PricingQuery;
+import com.bukovina.platform.accommodation.guesthouse.service.PricingSnapshot;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
@@ -26,10 +27,10 @@ public class BookingPriceCalculator {
   }
 
   public BookingQuoteResponse calculate(ValidatedBooking booking, String language) {
-    PricingView pricing = pricingQuery.findPublished(booking.guesthouseId(), language);
-    Map<String, PricingView.Item> items =
+    PricingSnapshot pricing = pricingQuery.findPublished(booking.guesthouseId(), language);
+    Map<String, PricingSnapshot.Item> items =
         pricing.items().stream()
-            .collect(Collectors.toMap(PricingView.Item::id, Function.identity()));
+            .collect(Collectors.toMap(PricingSnapshot.Item::id, Function.identity()));
     BigDecimal accommodationRate = requiredItem(items, "accommodation").amount();
     BigDecimal singleRoomRate = requiredItem(items, SINGLE_ROOM, "room_night").amount();
     BigDecimal childAccommodationRate =
@@ -114,11 +115,11 @@ public class BookingPriceCalculator {
   }
 
   private BigDecimal serviceTotal(
-      Map<String, PricingView.Item> items, String code, int participants, long nights) {
+      Map<String, PricingSnapshot.Item> items, String code, int participants, long nights) {
     if (participants == 0) {
       return money(BigDecimal.ZERO);
     }
-    PricingView.Item item = items.get(code);
+    PricingSnapshot.Item item = items.get(code);
     if (item == null || !"person".equals(item.unit())) {
       throw new BookingValidationException(
           "BOOKING_SERVICE_NOT_AVAILABLE", "services." + code + "Participants", "activeService");
@@ -127,12 +128,12 @@ public class BookingPriceCalculator {
   }
 
   private BigDecimal discountedAccommodationRate(
-      PricingView pricing, BigDecimal accommodationRate) {
+      PricingSnapshot pricing, BigDecimal accommodationRate) {
     BigDecimal discountPercentage =
         pricing.discounts().stream()
             .filter(adjustment -> CHILDREN_UNDER_TEN_DISCOUNT.equals(adjustment.id()))
             .findFirst()
-            .map(PricingView.Adjustment::percentage)
+            .map(PricingSnapshot.Adjustment::percentage)
             .orElseThrow(
                 () ->
                     new IllegalStateException(
@@ -142,7 +143,7 @@ public class BookingPriceCalculator {
 
   private void addServiceLine(
       List<BookingPriceLineResponse> lines,
-      Map<String, PricingView.Item> items,
+      Map<String, PricingSnapshot.Item> items,
       String code,
       int participants,
       long nights,
@@ -150,19 +151,19 @@ public class BookingPriceCalculator {
     if (participants == 0) {
       return;
     }
-    PricingView.Item item = items.get(code);
+    PricingSnapshot.Item item = items.get(code);
     lines.add(
         new BookingPriceLineResponse(
             code, (long) participants * nights, money(item.amount()), total));
   }
 
-  private PricingView.Item requiredItem(Map<String, PricingView.Item> items, String code) {
+  private PricingSnapshot.Item requiredItem(Map<String, PricingSnapshot.Item> items, String code) {
     return requiredItem(items, code, "person_night");
   }
 
-  private PricingView.Item requiredItem(
-      Map<String, PricingView.Item> items, String code, String expectedUnit) {
-    PricingView.Item item = items.get(code);
+  private PricingSnapshot.Item requiredItem(
+      Map<String, PricingSnapshot.Item> items, String code, String expectedUnit) {
+    PricingSnapshot.Item item = items.get(code);
     if (item == null || !expectedUnit.equals(item.unit())) {
       throw new IllegalStateException("Required booking price is not configured");
     }

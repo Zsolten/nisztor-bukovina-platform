@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.bukovina.platform.accommodation.booking.dao.BookingRequestRepository;
+import com.bukovina.platform.accommodation.booking.exception.AdminBookingWorkflowValidationException;
 import com.bukovina.platform.accommodation.booking.model.BookingRequest;
 import com.bukovina.platform.accommodation.booking.model.BookingStatus;
 import java.time.Instant;

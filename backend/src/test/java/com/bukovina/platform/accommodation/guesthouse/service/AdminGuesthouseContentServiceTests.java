@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 import com.bukovina.platform.accommodation.guesthouse.dao.GuesthouseRepository;
 import com.bukovina.platform.accommodation.guesthouse.dao.GuesthouseTranslationRepository;
 import com.bukovina.platform.accommodation.guesthouse.dto.AdminGuesthouseTranslationUpdateRequest;
+import com.bukovina.platform.accommodation.guesthouse.exception.AdminGuesthouseContentConflictException;
 import com.bukovina.platform.accommodation.guesthouse.model.Guesthouse;
 import java.util.Optional;
 import java.util.UUID;

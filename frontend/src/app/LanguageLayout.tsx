@@ -85,6 +85,18 @@ export default function LanguageLayout() {
             to={`/${lang}`}
             aria-label={t('app.navigation.home')}
           >
+            <img
+              className="brand-logo brand-logo-on-dark"
+              src="/images/logo/logo-white.png"
+              alt=""
+              aria-hidden="true"
+            />
+            <img
+              className="brand-logo brand-logo-on-light"
+              src="/images/logo/logo-red.png"
+              alt=""
+              aria-hidden="true"
+            />
             <span>
               <strong>{t('app.title')}</strong>
               <small>{t('app.location')}</small>

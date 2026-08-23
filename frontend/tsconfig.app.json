@@ -7,6 +7,9 @@
     "module": "ESNext",
     "types": ["vite/client", "google.maps"],
     "moduleResolution": "Bundler",
+    "paths": {
+      "@/*": ["./src/*"]
+    },
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
     "moduleDetection": "force",

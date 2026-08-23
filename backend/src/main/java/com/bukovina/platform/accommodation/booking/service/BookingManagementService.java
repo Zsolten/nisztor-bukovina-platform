@@ -1,8 +1,11 @@
 package com.bukovina.platform.accommodation.booking.service;
 
 import com.bukovina.platform.accommodation.booking.dao.BookingManagementQueryDao;
+import com.bukovina.platform.accommodation.booking.dao.BookingManagementQueryDao.BookingManagementRow;
 import com.bukovina.platform.accommodation.booking.dao.BookingRequestRepository;
 import com.bukovina.platform.accommodation.booking.dto.BookingManagementResponse;
+import com.bukovina.platform.accommodation.booking.exception.BookingCancellationNotAllowedException;
+import com.bukovina.platform.accommodation.booking.exception.BookingManagementNotFoundException;
 import com.bukovina.platform.accommodation.booking.model.BookingRequest;
 import com.bukovina.platform.accommodation.booking.model.BookingStatus;
 import java.time.Instant;
@@ -34,11 +37,11 @@ public class BookingManagementService {
             .filter(candidate -> candidate.hasUsableManagementTokenAt(Instant.now()))
             .orElseThrow(BookingManagementNotFoundException::new);
     String resolvedLanguage = SUPPORTED_LANGUAGES.contains(language) ? language : "hu";
-    BookingManagementView view =
+    BookingManagementRow view =
         queryDao
             .findById(booking.getId(), resolvedLanguage)
             .orElseThrow(BookingManagementNotFoundException::new);
-    return BookingManagementResponse.from(view, booking.getStatus());
+    return BookingQueryResponseMapper.toManagement(view, booking.getStatus());
   }
 
   @Transactional

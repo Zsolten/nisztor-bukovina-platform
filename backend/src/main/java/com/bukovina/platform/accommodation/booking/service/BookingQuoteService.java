@@ -2,6 +2,7 @@ package com.bukovina.platform.accommodation.booking.service;
 
 import com.bukovina.platform.accommodation.booking.dto.BookingQuoteRequest;
 import com.bukovina.platform.accommodation.booking.dto.BookingQuoteResponse;
+import com.bukovina.platform.accommodation.booking.exception.BookingValidationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

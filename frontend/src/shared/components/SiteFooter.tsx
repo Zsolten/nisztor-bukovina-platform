@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import type { Language } from '../../i18n/languages'
+import type { Language } from '@/i18n/languages'
 
 interface SiteFooterProps {
   language: Language
@@ -14,7 +14,10 @@ export default function SiteFooter({ language }: SiteFooterProps) {
       <div className="site-footer-main">
         <div className="footer-brand-column">
           <div className="footer-logos">
-            <img src="/images/logo/nisztor-logo.png" alt={t('homepage.hero.nisztorLogoAlt')} />
+            <img
+              src="/images/logo/nisztor-logo-white-hd.png"
+              alt={t('homepage.hero.nisztorLogoAlt')}
+            />
             <span aria-hidden="true" />
             <img src="/images/logo/bukovina-logo.png" alt={t('homepage.hero.bukovinaLogoAlt')} />
           </div>

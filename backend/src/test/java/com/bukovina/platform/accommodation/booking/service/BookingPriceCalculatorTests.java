@@ -3,8 +3,8 @@ package com.bukovina.platform.accommodation.booking.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.bukovina.platform.accommodation.booking.dto.BookingQuoteResponse;
-import com.bukovina.platform.accommodation.pricing.service.PricingQuery;
-import com.bukovina.platform.accommodation.pricing.service.PricingView;
+import com.bukovina.platform.accommodation.guesthouse.service.PricingQuery;
+import com.bukovina.platform.accommodation.guesthouse.service.PricingSnapshot;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -91,18 +91,19 @@ class BookingPriceCalculatorTests {
 
   private PricingQuery pricing() {
     return (guesthouseId, language) ->
-        new PricingView(
+        new PricingSnapshot(
             "RON",
             List.of(
-                new PricingView.Item(
+                new PricingSnapshot.Item(
                     "accommodation", "Accommodation", new BigDecimal("130"), "person_night"),
-                new PricingView.Item("single_room", "Single", new BigDecimal("200"), "room_night"),
-                new PricingView.Item("breakfast", "Breakfast", new BigDecimal("45"), "person"),
-                new PricingView.Item("dinner", "Dinner", new BigDecimal("75"), "person")),
-            List.of(new PricingView.Adjustment("city_tax", "City tax", new BigDecimal("99"))),
+                new PricingSnapshot.Item(
+                    "single_room", "Single", new BigDecimal("200"), "room_night"),
+                new PricingSnapshot.Item("breakfast", "Breakfast", new BigDecimal("45"), "person"),
+                new PricingSnapshot.Item("dinner", "Dinner", new BigDecimal("75"), "person")),
+            List.of(new PricingSnapshot.Adjustment("city_tax", "City tax", new BigDecimal("99"))),
             List.of(),
             List.of(
-                new PricingView.Adjustment(
+                new PricingSnapshot.Adjustment(
                     "children_under_10", "Children under ten", new BigDecimal("25"))),
             "Payment on arrival");
   }

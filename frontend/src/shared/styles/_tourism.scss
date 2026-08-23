@@ -70,7 +70,8 @@
 }
 
 .tourism-layout-switch,
-.tourism-attraction-pagination {
+.tourism-attraction-pagination,
+.tourism-mobile-carousel-controls {
   display: none;
 }
 
@@ -1352,30 +1353,68 @@
     gap: 0.4rem;
   }
 
-  .tourism-tour-pagination {
+  .tourism-mobile-carousel-controls {
     display: flex;
-    margin-top: 0.4rem;
+    margin-top: 0.35rem;
     align-items: center;
     justify-content: center;
-    gap: 0.7rem;
+    gap: 0.85rem;
   }
 
-  .tourism-tour-pagination button {
-    width: 8px;
-    height: 8px;
+  .tourism-mobile-carousel-arrow {
+    display: inline-grid;
+    width: 22px;
+    height: 22px;
     padding: 0;
+    place-items: center;
     border: 0;
-    border-radius: 50%;
-    background: rgba(20, 58, 46, 0.28);
+    background: transparent;
+    color: var(--gold);
     cursor: pointer;
     transition:
-      background-color 160ms ease,
+      color 160ms ease,
       transform 160ms ease;
   }
 
-  .tourism-tour-pagination button.active {
-    background: var(--forest-dark);
-    transform: scale(1.15);
+  .tourism-mobile-carousel-arrow:hover,
+  .tourism-mobile-carousel-arrow:focus-visible {
+    color: var(--paper-light);
+    transform: scale(1.16);
+  }
+
+  .tourism-tour-pagination,
+  .tourism-attraction-pagination {
+    display: flex;
+    margin: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+  }
+
+  .tourism-tour-pagination button,
+  .tourism-attraction-pagination button {
+    width: 0.55rem;
+    height: 0.55rem;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(206, 165, 72, 0.42);
+    cursor: pointer;
+    transition:
+      width 180ms ease,
+      background-color 180ms ease,
+      transform 180ms ease;
+  }
+
+  .tourism-tour-pagination button:hover,
+  .tourism-tour-pagination button:focus-visible,
+  .tourism-tour-pagination button.active,
+  .tourism-attraction-pagination button:hover,
+  .tourism-attraction-pagination button:focus-visible,
+  .tourism-attraction-pagination button.active {
+    width: 1.55rem;
+    background: var(--gold);
+    transform: none;
   }
 
   .tourism-attraction-section {
@@ -1480,28 +1519,6 @@
       opacity: 1;
       transform: translateX(0);
     }
-  }
-
-  .tourism-attraction-pagination {
-    display: flex;
-    margin-top: 0.4rem;
-    align-items: center;
-    justify-content: center;
-    gap: 0.7rem;
-  }
-
-  .tourism-attraction-pagination button {
-    width: 8px;
-    height: 8px;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: rgba(20, 58, 46, 0.28);
-  }
-
-  .tourism-attraction-pagination button.active {
-    background: var(--forest-dark);
-    transform: scale(1.15);
   }
 
   .tourism-page-list-view {
@@ -1638,6 +1655,7 @@
     font-size: 0.64rem;
   }
 
+  .tourism-page-list-view .tourism-mobile-carousel-controls,
   .tourism-page-list-view .tourism-tour-pagination,
   .tourism-page-list-view .tourism-attraction-pagination {
     display: none;

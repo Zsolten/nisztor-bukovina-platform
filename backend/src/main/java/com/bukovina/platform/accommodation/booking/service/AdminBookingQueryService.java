@@ -3,7 +3,8 @@ package com.bukovina.platform.accommodation.booking.service;
 import com.bukovina.platform.accommodation.booking.dao.AdminBookingQueryDao;
 import com.bukovina.platform.accommodation.booking.dto.AdminBookingDetailResponse;
 import com.bukovina.platform.accommodation.booking.dto.AdminBookingPageResponse;
-import com.bukovina.platform.accommodation.booking.dto.AdminBookingSummaryResponse;
+import com.bukovina.platform.accommodation.booking.exception.AdminBookingNotFoundException;
+import com.bukovina.platform.accommodation.booking.exception.AdminBookingQueryValidationException;
 import com.bukovina.platform.accommodation.booking.model.BookingStatus;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -47,7 +48,7 @@ public class AdminBookingQueryService {
                 sortBy,
                 sortDirection)
             .stream()
-            .map(AdminBookingSummaryResponse::from)
+            .map(BookingQueryResponseMapper::toAdminSummary)
             .toList();
     int totalPages = totalElements == 0 ? 0 : (int) ((totalElements + size - 1) / size);
     return new AdminBookingPageResponse(content, page, size, totalElements, totalPages);
@@ -56,7 +57,7 @@ public class AdminBookingQueryService {
   public AdminBookingDetailResponse detail(UUID bookingId) {
     return queryDao
         .findDetail(bookingId)
-        .map(AdminBookingDetailResponse::from)
+        .map(BookingQueryResponseMapper::toAdminDetail)
         .orElseThrow(() -> new AdminBookingNotFoundException(bookingId));
   }
 
