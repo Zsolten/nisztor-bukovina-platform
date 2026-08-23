@@ -72,6 +72,10 @@ export const resources = {
         selectTour: 'kiválasztása',
         tourPagination: 'Csillagtúrák lapozása',
         attractionPagination: 'Látnivalók lapozása',
+        previousTour: 'Előző csillagtúra',
+        nextTour: 'Következő csillagtúra',
+        previousAttraction: 'Előző látnivaló',
+        nextAttraction: 'Következő látnivaló',
         selectTourPagination: '{{name}} megjelenítése',
         selectAttractionPagination: '{{name}} megjelenítése',
         intermediateStops: '{{count}} köztes megálló',
@@ -328,7 +332,7 @@ export const resources = {
           'Csendes, nyugodt, családias környezetben igényes szálláslehetőséget kínálunk minden betérő vendégünknek.',
         roomCount: '{{count}} szoba',
         openDetails: 'Megnézem a panziót',
-        sectionTitle: 'Ismerje meg panzióinkat.',
+        sectionTitle: 'Ismerje meg panzióinkat!',
         sectionIntroduction:
           'Mindkét panzióban tiszta, rendezett szobák és kedves, udvarias kiszolgálás várja vendégeinket.',
         loading: 'A panziók betöltése…',
@@ -380,8 +384,8 @@ export const resources = {
         },
         legacy: {
           eyebrow: 'Családi vendéglátás',
-          title: 'Családi vendéglátás közel 30 éve.',
-          body: 'Családunk immár közel 30 éve foglalkozik faluturizmussal és vendéglátással. Panziónk csendes, családias környezetben kínál szállást és házias, erdélyi magyaros ellátást. Csernakeresztúr bukovinai székely gyökerei, valamint Dél-Erdély történelmi és természeti kincsei jó kiindulópontot adnak minden kalandvágyó személy számára.',
+          title: 'Családi vendéglátás immár 30 éve.',
+          body: 'Három évtizede fogadjuk vendégeinket családi panziónkban, Csernakeresztúron. A kezdetektől fontos számunkra, hogy az ide érkezők ne csak megszálljanak nálunk, hanem valóban megismerjék Déli-Erdély hangulatát. Házias ízekkel, személyes vendéglátással, valamint a környék történelmi, kulturális és természeti látnivalóinak bemutatásával szeretnénk emlékezetessé tenni az itt töltött időt.',
           imageAlt: 'A Nisztor család négy tagja a panzióban',
         },
         surroundings: {
@@ -505,6 +509,10 @@ export const resources = {
         selectTour: 'selectare',
         tourPagination: 'Navigare între tururi',
         attractionPagination: 'Navigare între atracții',
+        previousTour: 'Turul anterior',
+        nextTour: 'Turul următor',
+        previousAttraction: 'Atracția anterioară',
+        nextAttraction: 'Atracția următoare',
         selectTourPagination: 'Afișează {{name}}',
         selectAttractionPagination: 'Afișează {{name}}',
         intermediateStops: '{{count}} opriri intermediare',
@@ -755,7 +763,7 @@ export const resources = {
         introduction: 'Oferim cazare de calitate într-un mediu liniștit, relaxant și familial.',
         roomCount: '{{count}} camere',
         openDetails: 'Descoperă pensiunea',
-        sectionTitle: 'Descoperiți pensiunile noastre.',
+        sectionTitle: 'Descoperiți pensiunile noastre!',
         sectionIntroduction:
           'În ambele pensiuni vă așteaptă camere curate și confortabile, precum și servicii amabile.',
         loading: 'Se încarcă pensiunile…',
@@ -807,8 +815,8 @@ export const resources = {
         },
         legacy: {
           eyebrow: 'Ospitalitate de familie',
-          title: 'Ospitalitate de familie de aproape 30 de ani.',
-          body: 'Familia noastră se ocupă de aproape 30 de ani de turism rural și ospitalitate. Pensiunile oferă cazare într-un cadru liniștit și familial, alături de mâncăruri ardelenești și ungurești pregătite ca acasă. Rădăcinile secuiești bucovinene ale satului Cristur și comorile istorice și naturale ale Transilvaniei de Sud sunt un bun punct de plecare pentru orice călător dornic de aventură.',
+          title: 'Ospitalitate de familie de 30 de ani.',
+          body: 'De trei decenii primim oaspeții în pensiunea noastră de familie din Cristur. Încă de la început, ne-am dorit ca cei care ne trec pragul să nu găsească aici doar un loc de cazare, ci să descopere cu adevărat farmecul Transilvaniei de Sud. Prin gusturi ca acasă, ospitalitate primitoare, precum și prin promovarea comorilor istorice, culturale și naturale ale regiunii, ne dorim să transformăm fiecare ședere într-o experiență memorabilă.',
           imageAlt: 'Patru membri ai familiei Nisztor în pensiune',
         },
         surroundings: {
@@ -933,6 +941,10 @@ export const resources = {
         selectTour: 'select',
         tourPagination: 'Browse star tours',
         attractionPagination: 'Browse attractions',
+        previousTour: 'Previous star tour',
+        nextTour: 'Next star tour',
+        previousAttraction: 'Previous attraction',
+        nextAttraction: 'Next attraction',
         selectTourPagination: 'Show {{name}}',
         selectAttractionPagination: 'Show {{name}}',
         intermediateStops: '{{count}} intermediate stops',
@@ -1187,7 +1199,7 @@ export const resources = {
           'We offer quality accommodation in a quiet, peaceful and welcoming family environment.',
         roomCount: '{{count}} rooms',
         openDetails: 'Discover the guesthouse',
-        sectionTitle: 'Discover our guesthouses.',
+        sectionTitle: 'Discover our guesthouses!',
         sectionIntroduction:
           'Both guesthouses offer clean, comfortable rooms and warm, attentive hospitality.',
         loading: 'Loading guesthouses…',
@@ -1239,8 +1251,8 @@ export const resources = {
         },
         legacy: {
           eyebrow: 'Family hospitality',
-          title: 'Nearly 30 years of family hospitality.',
-          body: 'Our family has worked in rural tourism and hospitality for nearly 30 years. Our guesthouses offer peaceful, family-run accommodation and homemade Transylvanian-Hungarian meals. Cristur’s Bukovina Szekler roots and the historical and natural treasures of Southern Transylvania make this an excellent starting point for every adventurous traveller.',
+          title: 'Family hospitality for 30 years.',
+          body: 'For three decades, we have been welcoming guests to our family-run guesthouse in Csernakeresztúr. From the very beginning, it has been important to us that our guests do more than simply stay with us. We want them to truly experience the spirit of Southern Transylvania, with homemade flavours, warm and personal hospitality, and an introduction to the region’s historical, cultural and natural treasures, we aim to make every stay a memorable one.',
           imageAlt: 'Four members of the Nisztor family inside the guesthouse',
         },
         surroundings: {
