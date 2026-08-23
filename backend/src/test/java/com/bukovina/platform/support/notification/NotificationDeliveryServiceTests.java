@@ -10,6 +10,19 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.bukovina.platform.support.notification.config.NotificationProperties;
+import com.bukovina.platform.support.notification.dao.NotificationOutboxDao;
+import com.bukovina.platform.support.notification.dao.NotificationReadDao;
+import com.bukovina.platform.support.notification.dao.NotificationReadDao.BookingView;
+import com.bukovina.platform.support.notification.dao.NotificationReadDao.RoomView;
+import com.bukovina.platform.support.notification.model.NotificationOutbox;
+import com.bukovina.platform.support.notification.model.NotificationStatus;
+import com.bukovina.platform.support.notification.port.EmailGateway;
+import com.bukovina.platform.support.notification.port.EmailGateway.EmailDeliveryException;
+import com.bukovina.platform.support.notification.port.EmailGateway.EmailMessage;
+import com.bukovina.platform.support.notification.security.ManagementTokenCipher;
+import com.bukovina.platform.support.notification.service.BookingNotificationEmailFactory;
+import com.bukovina.platform.support.notification.service.NotificationDeliveryService;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
@@ -19,7 +32,6 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.mail.MailSendException;
 
 class NotificationDeliveryServiceTests {
 
@@ -39,25 +51,24 @@ class NotificationDeliveryServiceTests {
             cipher.encrypt("raw-management-token", bookingId.toString()),
             Instant.now());
     job.markProcessing(Instant.now());
-    NotificationOutboxRepository repository = mock(NotificationOutboxRepository.class);
-    NotificationBookingQueryDao queryDao = mock(NotificationBookingQueryDao.class);
-    NotificationMailSender mailSender = mock(NotificationMailSender.class);
-    when(repository.findById(job.getId())).thenReturn(Optional.of(job));
-    when(queryDao.findById(bookingId, "hu")).thenReturn(Optional.of(booking(bookingId)));
+    NotificationOutboxDao outboxDao = mock(NotificationOutboxDao.class);
+    NotificationReadDao readDao = mock(NotificationReadDao.class);
+    EmailGateway emailGateway = mock(EmailGateway.class);
+    when(outboxDao.findById(job.getId())).thenReturn(Optional.of(job));
+    when(readDao.findBooking(bookingId, "hu")).thenReturn(Optional.of(booking(bookingId)));
     NotificationDeliveryService service =
         new NotificationDeliveryService(
-            repository,
-            queryDao,
+            outboxDao,
+            readDao,
             cipher,
             new BookingNotificationEmailFactory(properties),
-            mailSender,
+            emailGateway,
             properties);
 
     service.deliver(job.getId());
 
-    ArgumentCaptor<NotificationEmailContent> content =
-        ArgumentCaptor.forClass(NotificationEmailContent.class);
-    verify(mailSender)
+    ArgumentCaptor<EmailMessage> content = ArgumentCaptor.forClass(EmailMessage.class);
+    verify(emailGateway)
         .send(eq("guest@example.com"), eq("guesthouse@example.com"), content.capture());
     assertTrue(
         content.getValue().htmlBody().contains("/hu/booking-management/raw-management-token"));
@@ -72,19 +83,21 @@ class NotificationDeliveryServiceTests {
     NotificationOutbox job =
         NotificationOutbox.admin(bookingId, "admin@example.com", Instant.now());
     job.markProcessing(Instant.now());
-    NotificationOutboxRepository repository = mock(NotificationOutboxRepository.class);
-    NotificationBookingQueryDao queryDao = mock(NotificationBookingQueryDao.class);
-    NotificationMailSender mailSender = mock(NotificationMailSender.class);
-    when(repository.findById(job.getId())).thenReturn(Optional.of(job));
-    when(queryDao.findById(bookingId, "hu")).thenReturn(Optional.of(booking(bookingId)));
-    doThrow(new MailSendException("SMTP unavailable")).when(mailSender).send(any(), any(), any());
+    NotificationOutboxDao outboxDao = mock(NotificationOutboxDao.class);
+    NotificationReadDao readDao = mock(NotificationReadDao.class);
+    EmailGateway emailGateway = mock(EmailGateway.class);
+    when(outboxDao.findById(job.getId())).thenReturn(Optional.of(job));
+    when(readDao.findBooking(bookingId, "hu")).thenReturn(Optional.of(booking(bookingId)));
+    doThrow(new EmailDeliveryException("SMTP unavailable", new RuntimeException()))
+        .when(emailGateway)
+        .send(any(), any(), any());
     NotificationDeliveryService service =
         new NotificationDeliveryService(
-            repository,
-            queryDao,
+            outboxDao,
+            readDao,
             new ManagementTokenCipher(properties),
             new BookingNotificationEmailFactory(properties),
-            mailSender,
+            emailGateway,
             properties);
 
     service.deliver(job.getId());
@@ -92,7 +105,7 @@ class NotificationDeliveryServiceTests {
     assertEquals(NotificationStatus.RETRY, job.getStatus());
     assertEquals(1, job.getAttemptCount());
     assertEquals("MAIL_SEND_FAILED", job.getLastErrorCode());
-    verify(repository).flush();
+    verify(outboxDao).flush();
   }
 
   private NotificationProperties properties(int maxAttempts) {
@@ -108,8 +121,8 @@ class NotificationDeliveryServiceTests {
         "Sender");
   }
 
-  private NotificationBookingView booking(UUID bookingId) {
-    return new NotificationBookingView(
+  private BookingView booking(UUID bookingId) {
+    return new BookingView(
         bookingId,
         "NB-1234567890ABCDEF",
         "Bukovina Panzió",
@@ -128,6 +141,6 @@ class NotificationDeliveryServiceTests {
         BigDecimal.ZERO,
         new BigDecimal("700.00"),
         "RON",
-        List.of(new NotificationRoomView("Kétágyas szoba", 1)));
+        List.of(new RoomView("Kétágyas szoba", 1)));
   }
 }

@@ -50,6 +50,15 @@ class ModuleArchitectureTests {
           .resideInAPackage("com.bukovina.platform..dao..");
 
   @ArchTest
+  static final ArchRule SERVICES_MUST_NOT_ACCESS_JDBC_DIRECTLY =
+      noClasses()
+          .that()
+          .haveSimpleNameEndingWith("Service")
+          .should()
+          .dependOnClassesThat()
+          .resideInAnyPackage("org.springframework.jdbc..", "java.sql..");
+
+  @ArchTest
   static final ArchRule TOURISM_SERVICES_MUST_NOT_ACCESS_PERSISTENCE_OR_WEB_TYPES =
       noClasses()
           .that()
@@ -118,6 +127,44 @@ class ModuleArchitectureTests {
           .should()
           .dependOnClassesThat()
           .resideInAPackage("..tourism.routing.dao..");
+
+  @ArchTest
+  static final ArchRule APPLICATION_LAYERS_MUST_NOT_DEPEND_ON_RATE_LIMIT_ADAPTERS =
+      noClasses()
+          .that()
+          .resideInAnyPackage("..controller..", "..service..")
+          .should()
+          .dependOnClassesThat()
+          .resideInAnyPackage(
+              "..support.authentication.adapter.ratelimit..",
+              "..accommodation.booking.ratelimit.inmemory..",
+              "..accommodation.booking.ratelimit.redis..",
+              "..shared.ratelimit.redis..",
+              "..tourism.routing.ratelimit.inmemory..",
+              "..tourism.routing.ratelimit.redis..");
+
+  @ArchTest
+  static final ArchRule NOTIFICATION_MODELS_AND_PORTS_MUST_NOT_DEPEND_ON_IMPLEMENTATION_LAYERS =
+      noClasses()
+          .that()
+          .resideInAnyPackage("..support.notification.model..", "..support.notification.port..")
+          .should()
+          .dependOnClassesThat()
+          .resideInAnyPackage(
+              "..support.notification.adapter..",
+              "..support.notification.config..",
+              "..support.notification.dao..",
+              "..support.notification.security..",
+              "..support.notification.service..");
+
+  @ArchTest
+  static final ArchRule NOTIFICATION_DAOS_MUST_REMAIN_INSIDE_NOTIFICATION_MODULE =
+      noClasses()
+          .that()
+          .resideOutsideOfPackage("..support.notification..")
+          .should()
+          .dependOnClassesThat()
+          .resideInAPackage("..support.notification.dao..");
 
   @ArchTest
   static final ArchRule GUESTHOUSE_DAO_MUST_REMAIN_INSIDE_GUESTHOUSE_MODULE =
