@@ -71,8 +71,10 @@ paths:
                 $ref: '#/components/schemas/BookingQuote'
         '400':
           $ref: '#/components/responses/BookingValidationError'
+        '413':
+          $ref: '#/components/responses/BookingRequestTooLarge'
         '429':
-          $ref: '#/components/responses/BookingRateLimitError'
+          $ref: '#/components/responses/BookingRateLimited'
   /booking-requests:
     post:
       operationId: createBookingRequest
@@ -109,8 +111,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BookingError'
+        '413':
+          $ref: '#/components/responses/BookingRequestTooLarge'
         '429':
-          $ref: '#/components/responses/BookingRateLimitError'
+          $ref: '#/components/responses/BookingRateLimited'
   /booking-management/{token}:
     get:
       operationId: getBookingManagementSummary
@@ -902,11 +906,17 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/BookingError'
-    BookingRateLimitError:
-      description: Too many anonymous quote or booking-request attempts were made.
+    BookingRequestTooLarge:
+      description: The JSON request body exceeds the configured public booking limit.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/BookingError'
+    BookingRateLimited:
+      description: Too many public booking operations were attempted for the client or email key.
       headers:
         Retry-After:
-          description: Seconds until another attempt can be made.
+          description: Seconds until another operation can be attempted.
           schema:
             type: integer
             minimum: 1
@@ -1211,6 +1221,7 @@ components:
         roomSelections:
           type: array
           minItems: 1
+          maxItems: 20
           items:
             $ref: '#/components/schemas/BookingRoomSelection'
         services:
@@ -1253,6 +1264,7 @@ components:
         roomSelections:
           type: array
           minItems: 1
+          maxItems: 20
           items:
             $ref: '#/components/schemas/BookingRoomSelection'
         services:

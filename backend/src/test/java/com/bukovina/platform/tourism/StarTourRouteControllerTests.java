@@ -7,10 +7,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.bukovina.platform.testsupport.PostgreSqlTestContainerConfiguration;
-import com.bukovina.platform.tourism.routing.DrivingRouteProvider;
-import com.bukovina.platform.tourism.routing.DrivingRouteProvider.RouteLeg;
-import com.bukovina.platform.tourism.routing.DrivingRouteProvider.RoutePoint;
-import com.bukovina.platform.tourism.routing.StarTourRouteCacheInvalidator;
+import com.bukovina.platform.tourism.routing.model.RouteLeg;
+import com.bukovina.platform.tourism.routing.model.RoutePoint;
+import com.bukovina.platform.tourism.routing.port.DrivingRouteProvider;
+import com.bukovina.platform.tourism.routing.service.StarTourRouteCacheInvalidator;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -56,7 +56,7 @@ class StarTourRouteControllerTests {
   }
 
   @Test
-  void calculatesEachOptionalStopCombinationOnceAndInvalidatesAffectedRoutes() throws Exception {
+  void calculatesTheRequiredStopsInDisplayOrderAndInvalidatesAffectedRoutes() throws Exception {
     mockMvc
         .perform(get("/api/tourism/star-tours/{slug}/route", TOUR_SLUG))
         .andExpect(status().isOk())
@@ -64,9 +64,16 @@ class StarTourRouteControllerTests {
         .andExpect(jsonPath("$.cached").value(false))
         .andExpect(jsonPath("$.base.latitude").value(45.8232811))
         .andExpect(jsonPath("$.stops.length()").value(4))
+        .andExpect(jsonPath("$.stops[0].slug").value("paring-hegyseg"))
+        .andExpect(jsonPath("$.stops[1].slug").value("veka-szurdok"))
+        .andExpect(jsonPath("$.stops[2].slug").value("boli-barlang"))
+        .andExpect(jsonPath("$.stops[3].slug").value("vajdahunyadi-kastely"))
+        .andExpect(jsonPath("$.stops[0].optional").value(false))
+        .andExpect(jsonPath("$.stops[3].optional").value(false))
         .andExpect(jsonPath("$.legs.length()").value(5))
         .andExpect(jsonPath("$.legs[0].fromStopIndex").value(0))
-        .andExpect(jsonPath("$.legs[4].toStopIndex").value(5));
+        .andExpect(jsonPath("$.legs[4].toStopIndex").value(5))
+        .andExpect(jsonPath("$.totalDurationSeconds").value(510));
 
     mockMvc
         .perform(get("/api/tourism/star-tours/{slug}/route", TOUR_SLUG))
@@ -88,27 +95,17 @@ class StarTourRouteControllerTests {
             get("/api/tourism/star-tours/{slug}/route", TOUR_SLUG)
                 .param("optionalStopSlug", "demsusi-kotemplom"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.cached").value(false))
-        .andExpect(jsonPath("$.stops.length()").value(5))
-        .andExpect(jsonPath("$.legs.length()").value(6));
-    org.junit.jupiter.api.Assertions.assertEquals(2, provider.calls.get());
+        .andExpect(jsonPath("$.cached").value(true))
+        .andExpect(jsonPath("$.stops.length()").value(4))
+        .andExpect(jsonPath("$.legs.length()").value(5));
+    org.junit.jupiter.api.Assertions.assertEquals(1, provider.calls.get());
 
     cacheInvalidator.invalidateForAttraction(java.util.UUID.fromString(PARING_ID));
     mockMvc
         .perform(get("/api/tourism/star-tours/{slug}/route", TOUR_SLUG))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.cached").value(false));
-    org.junit.jupiter.api.Assertions.assertEquals(3, provider.calls.get());
-  }
-
-  @Test
-  void rejectsAnOptionalStopThatDoesNotBelongToTheTour() throws Exception {
-    mockMvc
-        .perform(
-            get("/api/tourism/star-tours/{slug}/route", TOUR_SLUG)
-                .param("optionalStopSlug", "deva-vara"))
-        .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.code").value("INVALID_OPTIONAL_STOPS"));
+    org.junit.jupiter.api.Assertions.assertEquals(2, provider.calls.get());
   }
 
   @Test

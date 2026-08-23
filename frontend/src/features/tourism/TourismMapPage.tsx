@@ -32,6 +32,7 @@ import {
 import AttractionCategoryIcon from './AttractionCategoryIcon'
 import TourismDetailsModal from './TourismDetailsModal'
 import TourismMap from './TourismMap'
+import { buildGoogleMapsDirectionsUrl } from './googleMapsDirections'
 import { categoryForAttraction, type AttractionCategory } from './tourismCategories'
 
 type TourismView = 'tours' | 'attractions'
@@ -604,8 +605,25 @@ export default function TourismMapPage() {
               {filteredTours.map((tour) => {
                 const selected = tour.slug === activeTour?.slug
                 const image = tourImage(tour)
+                const tourRoute = routes.find(
+                  (candidate) =>
+                    candidate.tourSlug === tour.slug && candidate.routeStatus === 'READY',
+                )
+                const requiredStops = tourRoute
+                  ? tourRoute.stops
+                      .map((routeStop) => tour.stops.find((stop) => stop.slug === routeStop.slug))
+                      .filter((stop): stop is NonNullable<typeof stop> => stop !== undefined)
+                  : tour.stops.filter((stop) => !stop.optional)
+                const totalDurationSeconds = tourRoute
+                  ? tourRoute.totalDurationSeconds + tour.totals.visitDurationMinutes * 60
+                  : null
+                const directionsUrl = tourRoute
+                  ? buildGoogleMapsDirectionsUrl(tourRoute.base, tourRoute.stops)
+                  : null
                 const previewStops =
-                  tour.stops.length > 3 ? [tour.stops[0], null, tour.stops.at(-1)!] : tour.stops
+                  requiredStops.length > 3
+                    ? [requiredStops[0], null, requiredStops.at(-1)!]
+                    : requiredStops
                 return (
                   <article
                     key={tour.slug}
@@ -634,15 +652,15 @@ export default function TourismMapPage() {
                       <span className="tourism-route-swatch" aria-hidden="true" />
                       <h2>{tour.name}</h2>
                       <p className="tourism-tour-meta">
-                        {formatDistance(tour.totals.travelDistanceMeters)} ·{' '}
-                        {formatDuration(tour.totals.totalDurationSeconds)}
+                        {formatDistance(tourRoute?.totalDistanceMeters ?? null)} ·{' '}
+                        {formatDuration(totalDurationSeconds)}
                       </p>
                       <ol className="tourism-tour-stops">
                         {previewStops.map((stop, index) =>
                           stop ? (
                             <li key={stop.slug}>
                               <span>
-                                {index === previewStops.length - 1 ? tour.stops.length : 1}
+                                {index === previewStops.length - 1 ? requiredStops.length : 1}
                               </span>
                               <span className="tourism-tour-stop-label">{stop.name}</span>
                             </li>
@@ -650,7 +668,9 @@ export default function TourismMapPage() {
                             <li key="more" className="tourism-tour-stops-more">
                               <span aria-hidden="true">⋮</span>
                               <span className="tourism-tour-stop-label">
-                                {t('tourism.intermediateStops', { count: tour.stops.length - 2 })}
+                                {t('tourism.intermediateStops', {
+                                  count: requiredStops.length - 2,
+                                })}
                               </span>
                             </li>
                           ),
@@ -666,14 +686,27 @@ export default function TourismMapPage() {
                     >
                       <Heart aria-hidden="true" fill="currentColor" size={25} />
                     </button>
-                    <button
-                      type="button"
-                      className="tourism-tour-cta"
-                      onClick={() => setDetailTarget({ type: 'tour', value: tour })}
-                    >
-                      {t('tourism.showTour')}
-                      <ChevronRight aria-hidden="true" size={18} />
-                    </button>
+                    <div className="tourism-attraction-actions tourism-tour-actions">
+                      <button
+                        type="button"
+                        onClick={() => setDetailTarget({ type: 'tour', value: tour })}
+                      >
+                        {t('tourism.details')}
+                        <ChevronRight aria-hidden="true" size={18} />
+                      </button>
+                      {directionsUrl && (
+                        <a
+                          className="tourism-modal-map-link"
+                          aria-label={t('tourism.openFullRoute')}
+                          href={directionsUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          {t('tourism.fullRouteGoogleMaps')}
+                          <ExternalLink aria-hidden="true" size={17} />
+                        </a>
+                      )}
+                    </div>
                   </article>
                 )
               })}
@@ -812,6 +845,7 @@ export default function TourismMapPage() {
             focusZoom={
               compactViewport ? MOBILE_ATTRACTION_FOCUS_ZOOM : DESKTOP_ATTRACTION_FOCUS_ZOOM
             }
+            compactViewport={compactViewport}
             selectedRoute={
               view === 'tours' ? (mapSearchActive ? selectedRoute : activeRoute) : null
             }

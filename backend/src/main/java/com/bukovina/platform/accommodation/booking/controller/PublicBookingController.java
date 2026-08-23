@@ -4,9 +4,9 @@ import com.bukovina.platform.accommodation.booking.dto.BookingQuoteRequest;
 import com.bukovina.platform.accommodation.booking.dto.BookingQuoteResponse;
 import com.bukovina.platform.accommodation.booking.dto.BookingRequestCreatedResponse;
 import com.bukovina.platform.accommodation.booking.dto.CreateBookingRequest;
+import com.bukovina.platform.accommodation.booking.ratelimit.BookingRateLimiter;
 import com.bukovina.platform.accommodation.booking.service.BookingQuoteService;
 import com.bukovina.platform.accommodation.booking.service.BookingRequestService;
-import com.bukovina.platform.accommodation.booking.service.PublicBookingRateLimiter;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -20,12 +20,12 @@ public class PublicBookingController {
 
   private final BookingQuoteService quoteService;
   private final BookingRequestService requestService;
-  private final PublicBookingRateLimiter rateLimiter;
+  private final BookingRateLimiter rateLimiter;
 
   public PublicBookingController(
       BookingQuoteService quoteService,
       BookingRequestService requestService,
-      PublicBookingRateLimiter rateLimiter) {
+      BookingRateLimiter rateLimiter) {
     this.quoteService = quoteService;
     this.requestService = requestService;
     this.rateLimiter = rateLimiter;
@@ -44,7 +44,8 @@ public class PublicBookingController {
       @RequestBody CreateBookingRequest request,
       @RequestHeader(name = "Idempotency-Key", required = false) String idempotencyKey,
       HttpServletRequest httpRequest) {
-    rateLimiter.consumeRequest(httpRequest.getRemoteAddr(), request.contactEmail());
+    rateLimiter.consumeSubmission(
+        httpRequest.getRemoteAddr(), request == null ? null : request.contactEmail());
     return requestService.create(request, idempotencyKey);
   }
 }

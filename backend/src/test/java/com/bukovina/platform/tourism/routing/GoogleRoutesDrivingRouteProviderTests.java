@@ -3,8 +3,10 @@ package com.bukovina.platform.tourism.routing;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.bukovina.platform.tourism.routing.DrivingRouteProvider.RouteLeg;
-import com.bukovina.platform.tourism.routing.DrivingRouteProvider.RoutePoint;
+import com.bukovina.platform.tourism.routing.adapter.google.GoogleRoutesDrivingRouteProvider;
+import com.bukovina.platform.tourism.routing.config.GoogleRoutesProperties;
+import com.bukovina.platform.tourism.routing.model.RouteLeg;
+import com.bukovina.platform.tourism.routing.model.RoutePoint;
 import com.sun.net.httpserver.HttpServer;
 import java.math.BigDecimal;
 import java.net.InetSocketAddress;

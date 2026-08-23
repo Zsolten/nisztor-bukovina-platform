@@ -22,9 +22,9 @@ import org.springframework.transaction.annotation.Transactional;
     properties = {
       "DB_PASSWORD=test-password",
       "booking.public.rate-limit.enabled=true",
-      "booking.public.rate-limit.quote-client-capacity=1",
-      "booking.public.rate-limit.request-client-capacity=1",
-      "booking.public.rate-limit.request-email-capacity=1"
+      "booking.public.rate-limit.quote-ip-capacity=1",
+      "booking.public.rate-limit.submit-ip-capacity=1",
+      "booking.public.rate-limit.submit-email-capacity=1"
     })
 @AutoConfigureMockMvc
 @Import(PostgreSqlTestContainerConfiguration.class)
@@ -48,7 +48,7 @@ class PublicBookingRateLimitControllerTests {
             post("/api/booking-quotes").contentType(MediaType.APPLICATION_JSON).content(request))
         .andExpect(status().isTooManyRequests())
         .andExpect(header().exists("Retry-After"))
-        .andExpect(jsonPath("$.code").value("BOOKING_RATE_LIMITED"))
+        .andExpect(jsonPath("$.code").value("BOOKING_RATE_LIMIT_EXCEEDED"))
         .andExpect(jsonPath("$.errors").isEmpty())
         .andExpect(jsonPath("$.currentQuote").doesNotExist());
   }

@@ -33,7 +33,8 @@ import org.springframework.transaction.annotation.Transactional;
       "booking.notification.enabled=true",
       "booking.notification.token-encryption-key=MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=",
       "booking.notification.from-address=sender@example.com",
-      "booking.notification.worker-delay=PT1H"
+      "booking.notification.worker-delay=PT1H",
+      "booking.public.rate-limit.enabled=false"
     })
 @AutoConfigureMockMvc
 @Import(PostgreSqlTestContainerConfiguration.class)

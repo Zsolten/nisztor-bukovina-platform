@@ -10,7 +10,7 @@ const stops = [
 ]
 
 describe('buildGoogleMapsDirectionsUrl', () => {
-  it('creates one round-trip link that contains every tour stop', () => {
+  it('creates one round-trip link and preserves the supplied route-stop order', () => {
     const directionsUrl = buildGoogleMapsDirectionsUrl(base, stops)
     expect(directionsUrl).not.toBeNull()
     const url = new URL(directionsUrl!)

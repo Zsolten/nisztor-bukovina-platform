@@ -16,24 +16,24 @@ public class PublicBookingRateLimiter {
   private static final String INVALID_EMAIL = "invalid-email";
 
   private final PublicBookingRateLimitProperties properties;
-  private final Cache<String, Bucket> quoteClientBuckets;
-  private final Cache<String, Bucket> requestClientBuckets;
-  private final Cache<String, Bucket> requestEmailBuckets;
+  private final Cache<String, Bucket> quoteIpBuckets;
+  private final Cache<String, Bucket> submitIpBuckets;
+  private final Cache<String, Bucket> submitEmailBuckets;
 
   public PublicBookingRateLimiter(PublicBookingRateLimitProperties properties) {
     this.properties = properties;
-    quoteClientBuckets = newCache(properties);
-    requestClientBuckets = newCache(properties);
-    requestEmailBuckets = newCache(properties);
+    quoteIpBuckets = newCache(properties);
+    submitIpBuckets = newCache(properties);
+    submitEmailBuckets = newCache(properties);
   }
 
   public void consumeQuote(String clientIp) {
     if (properties.enabled()) {
       consume(
-          quoteClientBuckets,
+          quoteIpBuckets,
           normalizedClientIp(clientIp),
-          properties.quoteClientCapacity(),
-          properties.quoteClientRefillPeriod());
+          properties.quoteIpCapacity(),
+          properties.quoteIpRefillPeriod());
     }
   }
 
@@ -42,15 +42,15 @@ public class PublicBookingRateLimiter {
       return;
     }
     consume(
-        requestClientBuckets,
+        submitIpBuckets,
         normalizedClientIp(clientIp),
-        properties.requestClientCapacity(),
-        properties.requestClientRefillPeriod());
+        properties.submitIpCapacity(),
+        properties.submitIpRefillPeriod());
     consume(
-        requestEmailBuckets,
+        submitEmailBuckets,
         normalizedEmail(email),
-        properties.requestEmailCapacity(),
-        properties.requestEmailRefillPeriod());
+        properties.submitEmailCapacity(),
+        properties.submitEmailRefillPeriod());
   }
 
   private static Cache<String, Bucket> newCache(PublicBookingRateLimitProperties properties) {

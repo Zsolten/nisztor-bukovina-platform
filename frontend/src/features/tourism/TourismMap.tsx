@@ -6,6 +6,11 @@ import type { Language } from '../../i18n/languages'
 import type { PublicAttraction, PublicStarTourRoute } from '../../shared/api/tourism'
 import AttractionCategoryIcon from './AttractionCategoryIcon'
 import { categoryForAttraction } from './tourismCategories'
+import {
+  getMapFitPadding,
+  getMapViewportLocations,
+  getMinimumMapLatitudeSpan,
+} from './tourismMapViewport'
 
 interface TourismMapProps {
   apiKey: string
@@ -15,6 +20,7 @@ interface TourismMapProps {
   selectedAttraction: PublicAttraction | null
   focusAttraction: PublicAttraction | null
   focusZoom: number
+  compactViewport: boolean
   selectedRoute: PublicStarTourRoute | null
   routes: Array<{ route: PublicStarTourRoute; color: string }>
   visible: boolean
@@ -26,20 +32,6 @@ interface TourismMapProps {
 
 const DEFAULT_CENTER = { lat: 45.75, lng: 23.12 }
 const MOBILE_ATTRACTION_TRANSITION_DURATION = 800
-
-export function getMapViewportLocations(
-  selectedRoute: PublicStarTourRoute | null,
-  attractions: PublicAttraction[],
-) {
-  if (selectedRoute) {
-    return [
-      { lat: selectedRoute.base.latitude, lng: selectedRoute.base.longitude },
-      ...selectedRoute.stops.map((stop) => ({ lat: stop.latitude, lng: stop.longitude })),
-    ]
-  }
-
-  return attractions.map((attraction) => ({ lat: attraction.latitude, lng: attraction.longitude }))
-}
 
 function decodePolyline(encoded: string): google.maps.LatLngLiteral[] {
   const path: google.maps.LatLngLiteral[] = []
@@ -140,9 +132,10 @@ function RoutePolylines({
 
 function MapViewport({
   attractions,
+  compactViewport,
   selectedRoute,
   visible,
-}: Pick<TourismMapProps, 'attractions' | 'selectedRoute' | 'visible'>) {
+}: Pick<TourismMapProps, 'attractions' | 'compactViewport' | 'selectedRoute' | 'visible'>) {
   const map = useMap()
   const wasVisibleRef = useRef(false)
 
@@ -162,11 +155,12 @@ function MapViewport({
     const longitudes = locations.map((location) => location.lng)
     const latitudeSpan = Math.max(...latitudes) - Math.min(...latitudes)
     const longitudeSpan = Math.max(...longitudes) - Math.min(...longitudes)
+    const minimumLatitudeSpan = getMinimumMapLatitudeSpan(compactViewport, selectedRoute)
 
-    if (latitudeSpan < 0.04 && longitudeSpan < 0.04) {
+    if (latitudeSpan < minimumLatitudeSpan && longitudeSpan < minimumLatitudeSpan) {
       const centerLatitude = (Math.max(...latitudes) + Math.min(...latitudes)) / 2
       const centerLongitude = (Math.max(...longitudes) + Math.min(...longitudes)) / 2
-      const latitudePadding = 0.02
+      const latitudePadding = minimumLatitudeSpan / 2
       const longitudePadding =
         latitudePadding / Math.max(Math.cos((centerLatitude * Math.PI) / 180), 0.2)
       bounds.extend({
@@ -181,11 +175,11 @@ function MapViewport({
 
     const animationFrame = window.requestAnimationFrame(() => {
       if (needsResize) google.maps.event.trigger(map, 'resize')
-      map.fitBounds(bounds, 72)
+      map.fitBounds(bounds, getMapFitPadding(compactViewport))
     })
 
     return () => window.cancelAnimationFrame(animationFrame)
-  }, [attractions, map, selectedRoute, visible])
+  }, [attractions, compactViewport, map, selectedRoute, visible])
 
   return null
 }
@@ -261,6 +255,7 @@ function MapContent({
   selectedAttraction,
   focusAttraction,
   focusZoom,
+  compactViewport,
   selectedRoute,
   routes,
   visible,
@@ -317,7 +312,12 @@ function MapContent({
 
   return (
     <>
-      <MapViewport attractions={attractions} selectedRoute={selectedRoute} visible={visible} />
+      <MapViewport
+        attractions={attractions}
+        compactViewport={compactViewport}
+        selectedRoute={selectedRoute}
+        visible={visible}
+      />
       <FocusedAttractionViewport
         attraction={focusAttraction}
         focusZoom={focusZoom}

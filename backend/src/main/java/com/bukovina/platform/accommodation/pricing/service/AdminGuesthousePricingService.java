@@ -1,6 +1,8 @@
 package com.bukovina.platform.accommodation.pricing.service;
 
 import com.bukovina.platform.accommodation.guesthouse.service.GuesthouseExistenceQuery;
+import com.bukovina.platform.accommodation.pricing.dao.AdminPricingDao;
+import com.bukovina.platform.accommodation.pricing.dao.AdminPricingDao.PricingHeader;
 import com.bukovina.platform.accommodation.pricing.dto.AdminGuesthousePricingResponse;
 import com.bukovina.platform.accommodation.pricing.dto.AdminGuesthousePricingUpdateRequest;
 import com.bukovina.platform.accommodation.pricing.dto.AdminPriceItemResponse;
@@ -13,19 +15,18 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AdminGuesthousePricingService {
 
-  private final JdbcClient jdbcClient;
+  private final AdminPricingDao dao;
   private final GuesthouseExistenceQuery guesthouseExistenceQuery;
 
   public AdminGuesthousePricingService(
-      JdbcClient jdbcClient, GuesthouseExistenceQuery guesthouseExistenceQuery) {
-    this.jdbcClient = jdbcClient;
+      AdminPricingDao dao, GuesthouseExistenceQuery guesthouseExistenceQuery) {
+    this.dao = dao;
     this.guesthouseExistenceQuery = guesthouseExistenceQuery;
   }
 
@@ -44,13 +45,7 @@ public class AdminGuesthousePricingService {
     validateRequest(header.id(), request);
 
     for (AdminPriceItemUpdateRequest item : request.items()) {
-      jdbcClient
-          .sql(
-              "UPDATE price_item SET amount = :amount WHERE pricing_id = :pricingId AND code = :code")
-          .param("pricingId", header.id())
-          .param("code", item.code().trim())
-          .param("amount", item.amount())
-          .update();
+      dao.updateItemAmount(header.id(), item.code().trim(), item.amount());
     }
     updateAdjustments(header.id(), "SURCHARGE", request.surcharges());
     updateAdjustments(header.id(), "DISCOUNT", request.discounts());
@@ -60,15 +55,8 @@ public class AdminGuesthousePricingService {
   private void updateAdjustments(
       UUID pricingId, String kind, List<AdminPricingAdjustmentUpdateRequest> adjustments) {
     for (AdminPricingAdjustmentUpdateRequest adjustment : adjustments) {
-      jdbcClient
-          .sql(
-              "UPDATE pricing_adjustment SET percentage = :percentage "
-                  + "WHERE pricing_id = :pricingId AND kind = :kind AND code = :code")
-          .param("pricingId", pricingId)
-          .param("kind", kind)
-          .param("code", adjustment.code().trim())
-          .param("percentage", adjustment.percentage())
-          .update();
+      dao.updateAdjustmentPercentage(
+          pricingId, kind, adjustment.code().trim(), adjustment.percentage());
     }
   }
 
@@ -82,65 +70,25 @@ public class AdminGuesthousePricingService {
   }
 
   private PricingHeader findHeader(UUID guesthouseId) {
-    return jdbcClient
-        .sql(
-            "SELECT id, currency FROM guesthouse_pricing "
-                + "WHERE guesthouse_id = :guesthouseId AND active = TRUE")
-        .param("guesthouseId", guesthouseId)
-        .query(
-            (resultSet, rowNumber) ->
-                new PricingHeader(
-                    resultSet.getObject("id", UUID.class), resultSet.getString("currency")))
-        .optional()
+    return dao.findActiveHeader(guesthouseId)
         .orElseThrow(() -> new AdminPricingException("ADMIN_PRICING_NOT_FOUND"));
   }
 
   private List<AdminPriceItemResponse> findItems(UUID pricingId) {
-    return jdbcClient
-        .sql(
-            """
-            SELECT item.code, translation.label, item.amount, item.unit
-            FROM price_item item
-            JOIN price_item_translation translation
-              ON translation.price_item_id = item.id
-             AND translation.language_code = 'hu'
-            WHERE item.pricing_id = :pricingId AND item.active = TRUE
-            ORDER BY item.display_order
-            """)
-        .param("pricingId", pricingId)
-        .query(
-            (resultSet, rowNumber) ->
-                new AdminPriceItemResponse(
-                    resultSet.getString("code"),
-                    resultSet.getString("label"),
-                    resultSet.getBigDecimal("amount"),
-                    resultSet.getString("unit")))
-        .list();
+    return dao.findItems(pricingId).stream()
+        .map(
+            item ->
+                new AdminPriceItemResponse(item.code(), item.label(), item.amount(), item.unit()))
+        .toList();
   }
 
   private List<AdminPricingAdjustmentResponse> findAdjustments(UUID pricingId, String kind) {
-    return jdbcClient
-        .sql(
-            """
-            SELECT adjustment.code, translation.label, adjustment.percentage
-            FROM pricing_adjustment adjustment
-            JOIN pricing_adjustment_translation translation
-              ON translation.adjustment_id = adjustment.id
-             AND translation.language_code = 'hu'
-            WHERE adjustment.pricing_id = :pricingId
-              AND adjustment.kind = :kind
-              AND adjustment.active = TRUE
-            ORDER BY adjustment.display_order
-            """)
-        .param("pricingId", pricingId)
-        .param("kind", kind)
-        .query(
-            (resultSet, rowNumber) ->
+    return dao.findAdjustments(pricingId, kind).stream()
+        .map(
+            adjustment ->
                 new AdminPricingAdjustmentResponse(
-                    resultSet.getString("code"),
-                    resultSet.getString("label"),
-                    resultSet.getBigDecimal("percentage")))
-        .list();
+                    adjustment.code(), adjustment.label(), adjustment.percentage()))
+        .toList();
   }
 
   private void validateRequest(UUID pricingId, AdminGuesthousePricingUpdateRequest request) {
@@ -182,6 +130,4 @@ public class AdminGuesthousePricingService {
       throw new AdminPricingException("ADMIN_PRICING_GUESTHOUSE_NOT_FOUND");
     }
   }
-
-  private record PricingHeader(UUID id, String currency) {}
 }

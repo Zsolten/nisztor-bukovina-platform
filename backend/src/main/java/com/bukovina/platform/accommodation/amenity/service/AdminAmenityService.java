@@ -1,5 +1,7 @@
 package com.bukovina.platform.accommodation.amenity.service;
 
+import com.bukovina.platform.accommodation.amenity.dao.AdminAmenityDao;
+import com.bukovina.platform.accommodation.amenity.dao.AdminAmenityDao.AmenityRow;
 import com.bukovina.platform.accommodation.amenity.dto.AdminAmenityAssignmentResponse;
 import com.bukovina.platform.accommodation.amenity.dto.AdminAmenityAssignmentUpdateRequest;
 import com.bukovina.platform.accommodation.amenity.dto.AdminAmenityOrderUpdateRequest;
@@ -13,7 +15,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,38 +26,29 @@ public class AdminAmenityService {
       Set.of("ROOM_COMFORT", "FOOD_KITCHEN", "OUTDOOR_WELLNESS", "PROGRAM_GROUP");
   private static final Set<String> PRICING_TYPES = Set.of("FREE", "PAID");
 
-  private final JdbcClient jdbcClient;
+  private final AdminAmenityDao dao;
   private final GuesthouseExistenceQuery guesthouseExistenceQuery;
 
   public AdminAmenityService(
-      JdbcClient jdbcClient, GuesthouseExistenceQuery guesthouseExistenceQuery) {
-    this.jdbcClient = jdbcClient;
+      AdminAmenityDao dao, GuesthouseExistenceQuery guesthouseExistenceQuery) {
+    this.dao = dao;
     this.guesthouseExistenceQuery = guesthouseExistenceQuery;
   }
 
   @Transactional(readOnly = true)
   public List<AdminAmenityResponse> list() {
-    return jdbcClient.sql("SELECT id FROM amenity ORDER BY code").query(UUID.class).list().stream()
-        .map(this::find)
-        .toList();
+    return dao.findAllIds().stream().map(this::find).toList();
   }
 
   @Transactional
   public AdminAmenityResponse create(AdminAmenityUpdateRequest request) {
     ValidAmenity valid = validate(request, null);
-    if (codeExists(valid.code(), null)) {
+    if (dao.codeExists(valid.code(), null)) {
       throw new AdminAmenityException("AMENITY_CODE_ALREADY_EXISTS");
     }
 
     UUID amenityId = UUID.randomUUID();
-    jdbcClient
-        .sql(
-            "INSERT INTO amenity (id, code, category, pricing_type) VALUES (:id, :code, :category, :pricingType)")
-        .param("id", amenityId)
-        .param("code", valid.code())
-        .param("category", valid.category())
-        .param("pricingType", valid.pricingType())
-        .update();
+    dao.insert(amenityId, valid.code(), valid.category(), valid.pricingType());
     replaceTranslations(amenityId, valid.translations());
     replaceAssignments(amenityId, valid.assignments());
     return find(amenityId);
@@ -66,18 +58,11 @@ public class AdminAmenityService {
   public AdminAmenityResponse update(UUID amenityId, AdminAmenityUpdateRequest request) {
     ensureAmenityExists(amenityId);
     ValidAmenity valid = validate(request, amenityId);
-    if (codeExists(valid.code(), amenityId)) {
+    if (dao.codeExists(valid.code(), amenityId)) {
       throw new AdminAmenityException("AMENITY_CODE_ALREADY_EXISTS");
     }
 
-    jdbcClient
-        .sql(
-            "UPDATE amenity SET code = :code, category = :category, pricing_type = :pricingType WHERE id = :id")
-        .param("id", amenityId)
-        .param("code", valid.code())
-        .param("category", valid.category())
-        .param("pricingType", valid.pricingType())
-        .update();
+    dao.update(amenityId, valid.code(), valid.category(), valid.pricingType());
     replaceTranslations(amenityId, valid.translations());
     replaceAssignments(amenityId, valid.assignments());
     return find(amenityId);
@@ -90,40 +75,18 @@ public class AdminAmenityService {
     if (ids.size() != Set.copyOf(ids).size()) {
       throw new AdminAmenityException("INVALID_AMENITY_ORDER");
     }
-    List<UUID> assignedIds =
-        jdbcClient
-            .sql(
-                "SELECT amenity_id FROM guesthouse_amenity WHERE guesthouse_id = :guesthouseId ORDER BY display_order")
-            .param("guesthouseId", guesthouseId)
-            .query(UUID.class)
-            .list();
+    List<UUID> assignedIds = dao.findAssignedIds(guesthouseId);
     if (!Set.copyOf(ids).equals(Set.copyOf(assignedIds))) {
       throw new AdminAmenityException("INVALID_AMENITY_ORDER");
     }
     for (int index = 0; index < ids.size(); index++) {
-      jdbcClient
-          .sql(
-              "UPDATE guesthouse_amenity SET display_order = :displayOrder WHERE guesthouse_id = :guesthouseId AND amenity_id = :amenityId")
-          .param("guesthouseId", guesthouseId)
-          .param("amenityId", ids.get(index))
-          .param("displayOrder", index)
-          .update();
+      dao.updateDisplayOrder(guesthouseId, ids.get(index), index);
     }
   }
 
   private AdminAmenityResponse find(UUID amenityId) {
     AmenityRow amenity =
-        jdbcClient
-            .sql("SELECT id, code, category, pricing_type FROM amenity WHERE id = :id")
-            .param("id", amenityId)
-            .query(
-                (resultSet, rowNumber) ->
-                    new AmenityRow(
-                        resultSet.getObject("id", UUID.class),
-                        resultSet.getString("code"),
-                        resultSet.getString("category"),
-                        resultSet.getString("pricing_type")))
-            .optional()
+        dao.findById(amenityId)
             .orElseThrow(() -> new AdminAmenityException("ADMIN_AMENITY_NOT_FOUND"));
     return new AdminAmenityResponse(
         amenity.id(),
@@ -136,18 +99,14 @@ public class AdminAmenityService {
 
   private List<AdminAmenityTranslationResponse> translationsFor(UUID amenityId) {
     Map<String, AdminAmenityTranslationResponse> translations = new LinkedHashMap<>();
-    jdbcClient
-        .sql(
-            "SELECT language_code, name, description, detailed_description FROM amenity_translation WHERE amenity_id = :amenityId")
-        .param("amenityId", amenityId)
-        .query(
-            (resultSet, rowNumber) ->
+    dao.findTranslations(amenityId).stream()
+        .map(
+            translation ->
                 new AdminAmenityTranslationResponse(
-                    resultSet.getString("language_code"),
-                    resultSet.getString("name"),
-                    nullToEmpty(resultSet.getString("description")),
-                    nullToEmpty(resultSet.getString("detailed_description"))))
-        .list()
+                    translation.language(),
+                    translation.name(),
+                    nullToEmpty(translation.description()),
+                    nullToEmpty(translation.detailedDescription())))
         .forEach(translation -> translations.put(translation.language(), translation));
     return LANGUAGES.stream()
         .map(
@@ -158,17 +117,12 @@ public class AdminAmenityService {
   }
 
   private List<AdminAmenityAssignmentResponse> assignmentsFor(UUID amenityId) {
-    return jdbcClient
-        .sql(
-            "SELECT guesthouse_id, active, display_order FROM guesthouse_amenity WHERE amenity_id = :amenityId ORDER BY guesthouse_id")
-        .param("amenityId", amenityId)
-        .query(
-            (resultSet, rowNumber) ->
+    return dao.findAssignments(amenityId).stream()
+        .map(
+            assignment ->
                 new AdminAmenityAssignmentResponse(
-                    resultSet.getObject("guesthouse_id", UUID.class),
-                    resultSet.getBoolean("active"),
-                    resultSet.getInt("display_order")))
-        .list();
+                    assignment.guesthouseId(), assignment.active(), assignment.displayOrder()))
+        .toList();
   }
 
   private ValidAmenity validate(AdminAmenityUpdateRequest request, UUID amenityId) {
@@ -211,24 +165,7 @@ public class AdminAmenityService {
   private void validateDisplayOrders(
       Map<UUID, AdminAmenityAssignmentUpdateRequest> assignments, UUID amenityId) {
     for (AdminAmenityAssignmentUpdateRequest assignment : assignments.values()) {
-      Integer existing =
-          amenityId == null
-              ? jdbcClient
-                  .sql(
-                      "SELECT COUNT(*) FROM guesthouse_amenity WHERE guesthouse_id = :guesthouseId AND display_order = :displayOrder")
-                  .param("guesthouseId", assignment.guesthouseId())
-                  .param("displayOrder", assignment.displayOrder())
-                  .query(Integer.class)
-                  .single()
-              : jdbcClient
-                  .sql(
-                      "SELECT COUNT(*) FROM guesthouse_amenity WHERE guesthouse_id = :guesthouseId AND display_order = :displayOrder AND amenity_id <> :amenityId")
-                  .param("guesthouseId", assignment.guesthouseId())
-                  .param("displayOrder", assignment.displayOrder())
-                  .param("amenityId", amenityId)
-                  .query(Integer.class)
-                  .single();
-      if (existing > 0) {
+      if (dao.displayOrderExists(assignment.guesthouseId(), assignment.displayOrder(), amenityId)) {
         throw validation("assignments", "DUPLICATE_DISPLAY_ORDER");
       }
     }
@@ -236,68 +173,32 @@ public class AdminAmenityService {
 
   private void replaceTranslations(
       UUID amenityId, Map<String, AdminAmenityTranslationUpdateRequest> translations) {
-    jdbcClient
-        .sql("DELETE FROM amenity_translation WHERE amenity_id = :amenityId")
-        .param("amenityId", amenityId)
-        .update();
+    dao.deleteTranslations(amenityId);
     for (String language : LANGUAGES) {
       AdminAmenityTranslationUpdateRequest translation = translations.get(language);
       if (!"hu".equals(language) && isBlank(translation.name())) {
         continue;
       }
-      jdbcClient
-          .sql(
-              "INSERT INTO amenity_translation (amenity_id, language_code, name, description, detailed_description) VALUES (:amenityId, :language, :name, :description, :detailedDescription)")
-          .param("amenityId", amenityId)
-          .param("language", language)
-          .param("name", translation.name().trim())
-          .param("description", nullIfBlank(translation.description()))
-          .param("detailedDescription", nullIfBlank(translation.detailedDescription()))
-          .update();
+      dao.insertTranslation(
+          amenityId,
+          language,
+          translation.name().trim(),
+          nullIfBlank(translation.description()),
+          nullIfBlank(translation.detailedDescription()));
     }
   }
 
   private void replaceAssignments(
       UUID amenityId, Map<UUID, AdminAmenityAssignmentUpdateRequest> assignments) {
-    jdbcClient
-        .sql("DELETE FROM guesthouse_amenity WHERE amenity_id = :amenityId")
-        .param("amenityId", amenityId)
-        .update();
+    dao.deleteAssignments(amenityId);
     for (AdminAmenityAssignmentUpdateRequest assignment : assignments.values()) {
-      jdbcClient
-          .sql(
-              "INSERT INTO guesthouse_amenity (guesthouse_id, amenity_id, active, display_order) VALUES (:guesthouseId, :amenityId, :active, :displayOrder)")
-          .param("guesthouseId", assignment.guesthouseId())
-          .param("amenityId", amenityId)
-          .param("active", assignment.active())
-          .param("displayOrder", assignment.displayOrder())
-          .update();
+      dao.insertAssignment(
+          amenityId, assignment.guesthouseId(), assignment.active(), assignment.displayOrder());
     }
   }
 
-  private boolean codeExists(String code, UUID amenityId) {
-    Integer count =
-        amenityId == null
-            ? jdbcClient
-                .sql("SELECT COUNT(*) FROM amenity WHERE code = :code")
-                .param("code", code)
-                .query(Integer.class)
-                .single()
-            : jdbcClient
-                .sql("SELECT COUNT(*) FROM amenity WHERE code = :code AND id <> :amenityId")
-                .param("code", code)
-                .param("amenityId", amenityId)
-                .query(Integer.class)
-                .single();
-    return count > 0;
-  }
-
   private void ensureAmenityExists(UUID amenityId) {
-    if (!jdbcClient
-        .sql("SELECT EXISTS(SELECT 1 FROM amenity WHERE id = :id)")
-        .param("id", amenityId)
-        .query(Boolean.class)
-        .single()) {
+    if (!dao.exists(amenityId)) {
       throw new AdminAmenityException("ADMIN_AMENITY_NOT_FOUND");
     }
   }
@@ -323,8 +224,6 @@ public class AdminAmenityService {
   private static String nullToEmpty(String value) {
     return value == null ? "" : value;
   }
-
-  private record AmenityRow(UUID id, String code, String category, String pricingType) {}
 
   private record ValidAmenity(
       String code,

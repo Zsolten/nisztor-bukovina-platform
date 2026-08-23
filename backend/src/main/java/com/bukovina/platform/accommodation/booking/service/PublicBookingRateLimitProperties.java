@@ -10,11 +10,11 @@ import org.springframework.validation.annotation.Validated;
 @ConfigurationProperties(prefix = "booking.public.rate-limit")
 public record PublicBookingRateLimitProperties(
     boolean enabled,
-    @Positive int quoteClientCapacity,
-    @NotNull Duration quoteClientRefillPeriod,
-    @Positive int requestClientCapacity,
-    @NotNull Duration requestClientRefillPeriod,
-    @Positive int requestEmailCapacity,
-    @NotNull Duration requestEmailRefillPeriod,
+    @Positive int quoteIpCapacity,
+    @NotNull Duration quoteIpRefillPeriod,
+    @Positive int submitIpCapacity,
+    @NotNull Duration submitIpRefillPeriod,
+    @Positive int submitEmailCapacity,
+    @NotNull Duration submitEmailRefillPeriod,
     @NotNull Duration cacheTtl,
     @Positive long maxEntries) {}
