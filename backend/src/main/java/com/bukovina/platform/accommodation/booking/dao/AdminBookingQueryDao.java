@@ -1,11 +1,9 @@
 package com.bukovina.platform.accommodation.booking.dao;
 
 import com.bukovina.platform.accommodation.booking.model.BookingStatus;
-import com.bukovina.platform.accommodation.booking.service.AdminBookingDetailView;
-import com.bukovina.platform.accommodation.booking.service.AdminBookingRoomView;
-import com.bukovina.platform.accommodation.booking.service.AdminBookingStatusHistoryView;
-import com.bukovina.platform.accommodation.booking.service.AdminBookingSummaryView;
+import java.math.BigDecimal;
 import java.sql.Timestamp;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -35,7 +33,7 @@ public class AdminBookingQueryDao {
     this.jdbcClient = jdbcClient;
   }
 
-  public List<AdminBookingSummaryView> findPage(
+  public List<AdminBookingSummaryRow> findPage(
       UUID guesthouseId,
       BookingStatus status,
       String search,
@@ -67,7 +65,7 @@ public class AdminBookingQueryDao {
     return bind(jdbcClient.sql(sql), parameters)
         .query(
             (resultSet, rowNumber) ->
-                new AdminBookingSummaryView(
+                new AdminBookingSummaryRow(
                     resultSet.getObject("id", UUID.class),
                     resultSet.getString("public_reference"),
                     resultSet.getObject("guesthouse_id", UUID.class),
@@ -114,8 +112,8 @@ public class AdminBookingQueryDao {
     return bind(jdbcClient.sql(sql), filter.parameters()).query(Long.class).single();
   }
 
-  public Optional<AdminBookingDetailView> findDetail(UUID bookingId) {
-    Optional<AdminBookingDetailView> detail =
+  public Optional<AdminBookingDetailRow> findDetail(UUID bookingId) {
+    Optional<AdminBookingDetailRow> detail =
         jdbcClient
             .sql(
                 """
@@ -142,7 +140,7 @@ public class AdminBookingQueryDao {
             .param("bookingId", bookingId)
             .query(
                 (resultSet, rowNumber) ->
-                    new AdminBookingDetailView(
+                    new AdminBookingDetailRow(
                         resultSet.getObject("id", UUID.class),
                         resultSet.getString("public_reference"),
                         resultSet.getObject("guesthouse_id", UUID.class),
@@ -177,7 +175,7 @@ public class AdminBookingQueryDao {
 
     return detail.map(
         booking ->
-            new AdminBookingDetailView(
+            new AdminBookingDetailRow(
                 booking.id(),
                 booking.publicReference(),
                 booking.guesthouseId(),
@@ -210,7 +208,7 @@ public class AdminBookingQueryDao {
                 findStatusHistory(booking.id())));
   }
 
-  private List<AdminBookingRoomView> findRooms(UUID bookingId) {
+  private List<AdminBookingRoomRow> findRooms(UUID bookingId) {
     return jdbcClient
         .sql(
             """
@@ -228,14 +226,14 @@ public class AdminBookingQueryDao {
         .param("bookingId", bookingId)
         .query(
             (resultSet, rowNumber) ->
-                new AdminBookingRoomView(
+                new AdminBookingRoomRow(
                     resultSet.getObject("room_type_id", UUID.class),
                     resultSet.getString("room_type_name"),
                     resultSet.getInt("quantity")))
         .list();
   }
 
-  private List<AdminBookingStatusHistoryView> findStatusHistory(UUID bookingId) {
+  private List<AdminBookingStatusHistoryRow> findStatusHistory(UUID bookingId) {
     return jdbcClient
         .sql(
             """
@@ -247,7 +245,7 @@ public class AdminBookingQueryDao {
         .param("bookingId", bookingId)
         .query(
             (resultSet, rowNumber) ->
-                new AdminBookingStatusHistoryView(
+                new AdminBookingStatusHistoryRow(
                     BookingStatus.valueOf(resultSet.getString("status")),
                     resultSet.getTimestamp("changed_at").toInstant(),
                     resultSet.getString("changed_by")))
@@ -305,4 +303,57 @@ public class AdminBookingQueryDao {
   }
 
   private record Filter(String where, Map<String, Object> parameters) {}
+
+  public record AdminBookingSummaryRow(
+      UUID id,
+      String publicReference,
+      UUID guesthouseId,
+      String guesthouseName,
+      BookingStatus status,
+      LocalDate checkInDate,
+      LocalDate checkOutDate,
+      int adults,
+      int childrenAge3to10,
+      int childrenAge0to3,
+      String contactName,
+      BigDecimal totalPayable,
+      String currency,
+      Instant createdAt) {}
+
+  public record AdminBookingDetailRow(
+      UUID id,
+      String publicReference,
+      UUID guesthouseId,
+      String guesthouseName,
+      LocalDate checkInDate,
+      LocalDate checkOutDate,
+      int adults,
+      int childrenAge3to10,
+      int childrenAge0to3,
+      int breakfastParticipants,
+      int dinnerParticipants,
+      String contactName,
+      String contactEmail,
+      String contactPhone,
+      String preferredLanguage,
+      String guestNote,
+      String internalNote,
+      BookingStatus status,
+      BigDecimal accommodationTotal,
+      BigDecimal adultAccommodationTotal,
+      BigDecimal childAccommodationTotal,
+      BigDecimal singleRoomSurcharge,
+      BigDecimal breakfastTotal,
+      BigDecimal dinnerTotal,
+      BigDecimal totalPayable,
+      String currency,
+      Instant createdAt,
+      Instant updatedAt,
+      List<AdminBookingRoomRow> rooms,
+      List<AdminBookingStatusHistoryRow> statusHistory) {}
+
+  public record AdminBookingRoomRow(UUID roomTypeId, String roomTypeName, int quantity) {}
+
+  public record AdminBookingStatusHistoryRow(
+      BookingStatus status, Instant changedAt, String changedBy) {}
 }

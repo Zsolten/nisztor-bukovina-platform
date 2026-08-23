@@ -1,6 +1,8 @@
 package com.bukovina.platform.accommodation.booking.service;
 
 import com.bukovina.platform.accommodation.booking.dto.CreateBookingRequest;
+import com.bukovina.platform.accommodation.booking.exception.BookingProblem;
+import com.bukovina.platform.accommodation.booking.exception.BookingValidationException;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;

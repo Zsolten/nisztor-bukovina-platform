@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import com.bukovina.platform.accommodation.booking.exception.BookingRateLimitExceededException;
 import com.bukovina.platform.accommodation.booking.ratelimit.inmemory.InMemoryBookingRateLimiter;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;

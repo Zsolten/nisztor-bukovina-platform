@@ -133,7 +133,7 @@ describe('guesthouse and language routing', () => {
     expect(screen.getAllByAltText('Nisztor Panzió logója')).toHaveLength(2)
     expect(screen.getAllByAltText('Nisztor Panzió logója')[0]).toHaveAttribute(
       'src',
-      '/images/logo/nisztor-logo.png',
+      '/images/logo/nisztor-logo-white-hd.png',
     )
     expect(screen.getAllByAltText('Bukovina Panzió logója')).toHaveLength(2)
     expect(screen.getAllByAltText('Bukovina Panzió logója')[0]).toHaveAttribute(
@@ -141,7 +141,7 @@ describe('guesthouse and language routing', () => {
       '/images/logo/bukovina-logo.png',
     )
     expect(document.querySelectorAll('.hero-slide')).toHaveLength(4)
-    expect(screen.getByRole('heading', { name: 'Ismerje meg panzióinkat.' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Ismerje meg panzióinkat!' })).toBeVisible()
     expect(await screen.findByRole('heading', { name: 'Nisztor Panzió' })).toBeVisible()
     expect(screen.getByRole('heading', { name: 'Bukovina Panzió' })).toBeVisible()
     expect(screen.getAllByRole('link', { name: 'Megnézem a panziót' })).toHaveLength(2)
@@ -173,7 +173,7 @@ describe('guesthouse and language routing', () => {
         .getAllByRole('link', { name: /Bukovina Panzió/ })
         .some((link) => link.getAttribute('href') === '/hu/guesthouses/bukovina-panzio'),
     ).toBe(true)
-    expect(screen.getByRole('heading', { name: 'Családi vendéglátás közel 30 éve.' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Családi vendéglátás immár 30 éve.' })).toBeVisible()
     expect(screen.getByRole('heading', { name: 'Javasolt kirándulási irányok' })).toBeVisible()
     expect(screen.getByText('Déva, Vajdahunyad, Gyulafehérvár')).toBeVisible()
     expect(screen.getByRole('link', { name: 'Látnivalók felfedezése' })).toHaveAttribute(
@@ -239,7 +239,7 @@ describe('guesthouse and language routing', () => {
     vi.stubGlobal('scrollTo', scrollTo)
     const router = renderRoute('/hu')
 
-    await screen.findByRole('heading', { name: 'Ismerje meg panzióinkat.' })
+    await screen.findByRole('heading', { name: 'Ismerje meg panzióinkat!' })
     scrollTo.mockClear()
 
     await router.navigate('/hu/guesthouses/nisztor-panzio')
@@ -279,13 +279,13 @@ describe('guesthouse and language routing', () => {
   it.each([
     [
       '/ro',
-      'Ospitalitate de familie de aproape 30 de ani.',
+      'Ospitalitate de familie de 30 de ani.',
       'Exemplu de recenzie',
       'Patru membri ai familiei Nisztor în pensiune',
     ],
     [
       '/en',
-      'Nearly 30 years of family hospitality.',
+      'Family hospitality for 30 years.',
       'Sample guest review',
       'Four members of the Nisztor family inside the guesthouse',
     ],

@@ -24,21 +24,17 @@ class ModulePackageStructureTests {
   static Stream<String> modulePackages() {
     return Stream.of(
         "com.bukovina.platform.accommodation",
-        "com.bukovina.platform.accommodation.catalog",
         "com.bukovina.platform.accommodation.guesthouse",
-        "com.bukovina.platform.accommodation.roomtype",
-        "com.bukovina.platform.accommodation.pricing",
-        "com.bukovina.platform.accommodation.amenity",
         "com.bukovina.platform.accommodation.booking",
         "com.bukovina.platform.tourism",
         "com.bukovina.platform.tourism.activity",
         "com.bukovina.platform.tourism.startour",
-        "com.bukovina.platform.tourism.itinerary",
-        "com.bukovina.platform.support",
-        "com.bukovina.platform.support.authentication",
-        "com.bukovina.platform.support.notification",
-        "com.bukovina.platform.shared",
-        "com.bukovina.platform.shared.configuration",
-        "com.bukovina.platform.shared.exception");
+        "com.bukovina.platform.authentication",
+        "com.bukovina.platform.notification",
+        "com.bukovina.platform.infrastructure",
+        "com.bukovina.platform.infrastructure.web",
+        "com.bukovina.platform.infrastructure.web.serialization",
+        "com.bukovina.platform.infrastructure.web.error",
+        "com.bukovina.platform.infrastructure.ratelimit");
   }
 }

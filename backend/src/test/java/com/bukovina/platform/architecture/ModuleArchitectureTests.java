@@ -11,13 +11,14 @@ import com.tngtech.archunit.lang.ArchRule;
 class ModuleArchitectureTests {
 
   @ArchTest
-  static final ArchRule SHARED_MUST_NOT_DEPEND_ON_BUSINESS_AREAS =
+  static final ArchRule INFRASTRUCTURE_MUST_NOT_DEPEND_ON_FUNCTIONAL_MODULES =
       noClasses()
           .that()
-          .resideInAPackage("..shared..")
+          .resideInAPackage("..infrastructure..")
           .should()
           .dependOnClassesThat()
-          .resideInAnyPackage("..accommodation..", "..tourism..", "..support..")
+          .resideInAnyPackage(
+              "..accommodation..", "..tourism..", "..authentication..", "..notification..")
           .allowEmptyShould(true);
 
   @ArchTest
@@ -48,6 +49,15 @@ class ModuleArchitectureTests {
           .should()
           .dependOnClassesThat()
           .resideInAPackage("com.bukovina.platform..dao..");
+
+  @ArchTest
+  static final ArchRule DAOS_MUST_NOT_DEPEND_ON_SERVICES =
+      noClasses()
+          .that()
+          .resideInAPackage("..dao..")
+          .should()
+          .dependOnClassesThat()
+          .resideInAPackage("..service..");
 
   @ArchTest
   static final ArchRule SERVICES_MUST_NOT_ACCESS_JDBC_DIRECTLY =
@@ -136,10 +146,10 @@ class ModuleArchitectureTests {
           .should()
           .dependOnClassesThat()
           .resideInAnyPackage(
-              "..support.authentication.adapter.ratelimit..",
+              "..authentication.adapter.ratelimit..",
               "..accommodation.booking.ratelimit.inmemory..",
               "..accommodation.booking.ratelimit.redis..",
-              "..shared.ratelimit.redis..",
+              "..infrastructure.ratelimit.redis..",
               "..tourism.routing.ratelimit.inmemory..",
               "..tourism.routing.ratelimit.redis..");
 
@@ -147,24 +157,24 @@ class ModuleArchitectureTests {
   static final ArchRule NOTIFICATION_MODELS_AND_PORTS_MUST_NOT_DEPEND_ON_IMPLEMENTATION_LAYERS =
       noClasses()
           .that()
-          .resideInAnyPackage("..support.notification.model..", "..support.notification.port..")
+          .resideInAnyPackage("..notification.model..", "..notification.port..")
           .should()
           .dependOnClassesThat()
           .resideInAnyPackage(
-              "..support.notification.adapter..",
-              "..support.notification.config..",
-              "..support.notification.dao..",
-              "..support.notification.security..",
-              "..support.notification.service..");
+              "..notification.adapter..",
+              "..notification.config..",
+              "..notification.dao..",
+              "..notification.security..",
+              "..notification.service..");
 
   @ArchTest
   static final ArchRule NOTIFICATION_DAOS_MUST_REMAIN_INSIDE_NOTIFICATION_MODULE =
       noClasses()
           .that()
-          .resideOutsideOfPackage("..support.notification..")
+          .resideOutsideOfPackage("..notification..")
           .should()
           .dependOnClassesThat()
-          .resideInAPackage("..support.notification.dao..");
+          .resideInAPackage("..notification.dao..");
 
   @ArchTest
   static final ArchRule GUESTHOUSE_DAO_MUST_REMAIN_INSIDE_GUESTHOUSE_MODULE =
@@ -174,33 +184,6 @@ class ModuleArchitectureTests {
           .should()
           .dependOnClassesThat()
           .resideInAPackage("..accommodation.guesthouse.dao..");
-
-  @ArchTest
-  static final ArchRule ROOM_TYPE_DAO_MUST_REMAIN_INSIDE_ROOM_TYPE_MODULE =
-      noClasses()
-          .that()
-          .resideOutsideOfPackage("..accommodation.roomtype..")
-          .should()
-          .dependOnClassesThat()
-          .resideInAPackage("..accommodation.roomtype.dao..");
-
-  @ArchTest
-  static final ArchRule AMENITY_DAO_MUST_REMAIN_INSIDE_AMENITY_MODULE =
-      noClasses()
-          .that()
-          .resideOutsideOfPackage("..accommodation.amenity..")
-          .should()
-          .dependOnClassesThat()
-          .resideInAPackage("..accommodation.amenity.dao..");
-
-  @ArchTest
-  static final ArchRule PRICING_DAO_MUST_REMAIN_INSIDE_PRICING_MODULE =
-      noClasses()
-          .that()
-          .resideOutsideOfPackage("..accommodation.pricing..")
-          .should()
-          .dependOnClassesThat()
-          .resideInAPackage("..accommodation.pricing.dao..");
 
   @ArchTest
   static final ArchRule BOOKING_DAO_MUST_REMAIN_INSIDE_BOOKING_MODULE =

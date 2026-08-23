@@ -136,6 +136,10 @@ img {
   // transform: rotate(-3deg);
 }
 
+.brand-logo-on-light {
+  display: none;
+}
+
 .brand strong,
 .brand small {
   display: block;
@@ -455,6 +459,14 @@ img {
   box-shadow: 0 8px 24px rgba(16, 38, 30, 0.08);
 }
 
+.site-header-scrolled .brand-logo-on-dark {
+  display: none;
+}
+
+.site-header-scrolled .brand-logo-on-light {
+  display: grid;
+}
+
 .guesthouse-hero {
   position: relative;
   display: grid;
@@ -490,15 +502,23 @@ img {
   opacity: 0;
   object-fit: cover;
   transform: scale(1.06);
-  transition:
-    opacity 1s ease,
-    transform 7s linear;
+  transition: opacity 1s ease;
 }
 
 .hero-slide-active {
   z-index: 1;
   opacity: 1;
-  transform: scale(1);
+  animation: hero-slide-zoom 4.5s linear both;
+}
+
+@keyframes hero-slide-zoom {
+  from {
+    transform: scale(1.06);
+  }
+
+  to {
+    transform: scale(1);
+  }
 }
 
 .hero-content {
@@ -509,6 +529,44 @@ img {
   padding: calc(88px + 3rem) 0 5rem;
   place-items: center;
   text-align: center;
+}
+
+.hero-pagination {
+  position: absolute;
+  z-index: 4;
+  bottom: 2rem;
+  left: 50%;
+  display: flex;
+  gap: 0.65rem;
+  transform: translateX(-50%);
+}
+
+.hero-pagination-dot {
+  width: 0.6rem;
+  height: 0.6rem;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  transition:
+    width 180ms var(--ease),
+    background-color 180ms var(--ease),
+    border-color 180ms var(--ease);
+}
+
+.hero-pagination-dot:hover,
+.hero-pagination-dot:focus-visible,
+.hero-pagination-dot-active {
+  width: 1.65rem;
+  border-color: var(--gold);
+  border-radius: 999px;
+  background: var(--gold);
+}
+
+.hero-pagination-dot:focus-visible {
+  outline: 2px solid var(--paper-light);
+  outline-offset: 3px;
 }
 
 .hero-logos {
@@ -1467,6 +1525,14 @@ img {
   .site-header.site-header-tourism .brand:hover,
   .site-header.site-header-tourism .brand:focus-visible {
     color: var(--ink);
+  }
+
+  .site-header.site-header-tourism .brand-logo-on-dark {
+    display: none;
+  }
+
+  .site-header.site-header-tourism .brand-logo-on-light {
+    display: grid;
   }
 
   .site-header.site-header-tourism .brand small,
@@ -2806,10 +2872,13 @@ img {
 }
 
 .surroundings-section .homepage-heading > div {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
   grid-template-areas:
-    'eyebrow eyebrow'
-    'title action'
-    'introduction .';
+    'eyebrow'
+    'title'
+    'introduction'
+    'action';
 }
 
 .surroundings-section .homepage-heading .eyebrow {

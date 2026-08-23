@@ -1,13 +1,13 @@
 package com.bukovina.platform.accommodation.booking.ratelimit.redis;
 
-import com.bukovina.platform.accommodation.booking.ratelimit.BookingRateLimitExceededException;
+import com.bukovina.platform.accommodation.booking.exception.BookingRateLimitExceededException;
 import com.bukovina.platform.accommodation.booking.ratelimit.BookingRateLimitKey;
 import com.bukovina.platform.accommodation.booking.ratelimit.BookingRateLimitProperties;
 import com.bukovina.platform.accommodation.booking.ratelimit.BookingRateLimiter;
-import com.bukovina.platform.shared.ratelimit.config.RateLimitProperties;
-import com.bukovina.platform.shared.ratelimit.redis.RateLimitKeyHasher;
-import com.bukovina.platform.shared.ratelimit.redis.RedisTokenBucketStore;
-import com.bukovina.platform.shared.ratelimit.redis.RedisTokenBucketStore.ConsumptionResult;
+import com.bukovina.platform.infrastructure.ratelimit.config.RateLimitProperties;
+import com.bukovina.platform.infrastructure.ratelimit.redis.RateLimitKeyHasher;
+import com.bukovina.platform.infrastructure.ratelimit.redis.RedisTokenBucketStore;
+import com.bukovina.platform.infrastructure.ratelimit.redis.RedisTokenBucketStore.ConsumptionResult;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 

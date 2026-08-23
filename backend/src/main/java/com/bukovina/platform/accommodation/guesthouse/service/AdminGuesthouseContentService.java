@@ -5,6 +5,9 @@ import com.bukovina.platform.accommodation.guesthouse.dao.GuesthouseTranslationR
 import com.bukovina.platform.accommodation.guesthouse.dto.AdminGuesthouseContentResponse;
 import com.bukovina.platform.accommodation.guesthouse.dto.AdminGuesthouseTranslationResponse;
 import com.bukovina.platform.accommodation.guesthouse.dto.AdminGuesthouseTranslationUpdateRequest;
+import com.bukovina.platform.accommodation.guesthouse.exception.AdminGuesthouseContentConflictException;
+import com.bukovina.platform.accommodation.guesthouse.exception.AdminGuesthouseContentNotFoundException;
+import com.bukovina.platform.accommodation.guesthouse.exception.AdminGuesthouseContentValidationException;
 import com.bukovina.platform.accommodation.guesthouse.model.Guesthouse;
 import com.bukovina.platform.accommodation.guesthouse.model.GuesthouseTranslation;
 import com.bukovina.platform.accommodation.guesthouse.model.GuesthouseTranslationId;
