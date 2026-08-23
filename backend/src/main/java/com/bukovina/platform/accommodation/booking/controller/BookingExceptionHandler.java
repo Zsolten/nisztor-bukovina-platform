@@ -5,6 +5,7 @@ import com.bukovina.platform.accommodation.booking.dto.BookingFieldErrorResponse
 import com.bukovina.platform.accommodation.booking.ratelimit.BookingRateLimitExceededException;
 import com.bukovina.platform.accommodation.booking.service.BookingConflictException;
 import com.bukovina.platform.accommodation.booking.service.BookingValidationException;
+import com.bukovina.platform.accommodation.booking.service.PublicBookingRateLimitException;
 import java.util.List;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
