@@ -1,9 +1,9 @@
 package com.bukovina.platform.tourism.routing.ratelimit.redis;
 
-import com.bukovina.platform.shared.ratelimit.config.RateLimitProperties;
-import com.bukovina.platform.shared.ratelimit.redis.RateLimitKeyHasher;
-import com.bukovina.platform.shared.ratelimit.redis.RedisTokenBucketStore;
-import com.bukovina.platform.shared.ratelimit.redis.RedisTokenBucketStore.ConsumptionResult;
+import com.bukovina.platform.infrastructure.ratelimit.config.RateLimitProperties;
+import com.bukovina.platform.infrastructure.ratelimit.redis.RateLimitKeyHasher;
+import com.bukovina.platform.infrastructure.ratelimit.redis.RedisTokenBucketStore;
+import com.bukovina.platform.infrastructure.ratelimit.redis.RedisTokenBucketStore.ConsumptionResult;
 import com.bukovina.platform.tourism.routing.ratelimit.RouteRateLimitExceededException;
 import com.bukovina.platform.tourism.routing.ratelimit.StarTourRouteRateLimitProperties;
 import com.bukovina.platform.tourism.routing.ratelimit.StarTourRouteRateLimiter;
