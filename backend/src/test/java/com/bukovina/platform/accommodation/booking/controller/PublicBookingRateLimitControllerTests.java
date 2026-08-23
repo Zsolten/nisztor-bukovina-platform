@@ -22,9 +22,9 @@ import org.springframework.transaction.annotation.Transactional;
     properties = {
       "DB_PASSWORD=test-password",
       "booking.public.rate-limit.enabled=true",
-      "booking.public.rate-limit.quote-client-capacity=1",
-      "booking.public.rate-limit.request-client-capacity=1",
-      "booking.public.rate-limit.request-email-capacity=1"
+      "booking.public.rate-limit.quote-ip-capacity=1",
+      "booking.public.rate-limit.submit-ip-capacity=1",
+      "booking.public.rate-limit.submit-email-capacity=1"
     })
 @AutoConfigureMockMvc
 @Import(PostgreSqlTestContainerConfiguration.class)
