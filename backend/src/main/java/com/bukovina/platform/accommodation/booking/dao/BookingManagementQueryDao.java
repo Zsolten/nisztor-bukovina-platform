@@ -1,6 +1,6 @@
 package com.bukovina.platform.accommodation.booking.dao;
 
-import com.bukovina.platform.accommodation.booking.service.BookingManagementView;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -17,7 +17,7 @@ public class BookingManagementQueryDao {
     this.jdbcClient = jdbcClient;
   }
 
-  public Optional<BookingManagementView> findById(UUID bookingId, String language) {
+  public Optional<BookingManagementRow> findById(UUID bookingId, String language) {
     return jdbcClient
         .sql(
             """
@@ -42,7 +42,7 @@ public class BookingManagementQueryDao {
         .param("language", language)
         .query(
             (resultSet, rowNumber) ->
-                new BookingManagementView(
+                new BookingManagementRow(
                     resultSet.getString("public_reference"),
                     resultSet.getString("guesthouse_name"),
                     resultSet.getObject("check_in_date", LocalDate.class),
@@ -62,7 +62,7 @@ public class BookingManagementQueryDao {
         .optional();
   }
 
-  private List<BookingManagementView.Room> findRooms(UUID bookingId, String language) {
+  private List<RoomRow> findRooms(UUID bookingId, String language) {
     return jdbcClient
         .sql(
             """
@@ -83,12 +83,11 @@ public class BookingManagementQueryDao {
         .param("language", language)
         .query(
             (resultSet, rowNumber) ->
-                new BookingManagementView.Room(
-                    resultSet.getString("room_name"), resultSet.getInt("quantity")))
+                new RoomRow(resultSet.getString("room_name"), resultSet.getInt("quantity")))
         .list();
   }
 
-  private List<BookingManagementView.Contact> findContacts(UUID bookingId, String language) {
+  private List<ContactRow> findContacts(UUID bookingId, String language) {
     return jdbcClient
         .sql(
             """
@@ -112,11 +111,33 @@ public class BookingManagementQueryDao {
         .param("language", language)
         .query(
             (resultSet, rowNumber) ->
-                new BookingManagementView.Contact(
+                new ContactRow(
                     resultSet.getString("type"),
                     resultSet.getString("value"),
                     resultSet.getString("label"),
                     resultSet.getBoolean("preferred")))
         .list();
   }
+
+  public record BookingManagementRow(
+      String publicReference,
+      String guesthouseName,
+      LocalDate checkInDate,
+      LocalDate checkOutDate,
+      int adults,
+      int childrenAge3to10,
+      int childrenAge0to3,
+      int breakfastParticipants,
+      int dinnerParticipants,
+      BigDecimal accommodationTotal,
+      BigDecimal breakfastTotal,
+      BigDecimal dinnerTotal,
+      BigDecimal totalPayable,
+      String currency,
+      List<RoomRow> rooms,
+      List<ContactRow> contacts) {}
+
+  public record RoomRow(String name, int quantity) {}
+
+  public record ContactRow(String type, String value, String label, boolean preferred) {}
 }

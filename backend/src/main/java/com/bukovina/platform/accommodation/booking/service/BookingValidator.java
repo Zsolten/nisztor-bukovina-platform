@@ -3,9 +3,11 @@ package com.bukovina.platform.accommodation.booking.service;
 import com.bukovina.platform.accommodation.booking.dto.BookingInput;
 import com.bukovina.platform.accommodation.booking.dto.BookingServicesRequest;
 import com.bukovina.platform.accommodation.booking.dto.RoomSelectionRequest;
+import com.bukovina.platform.accommodation.booking.exception.BookingProblem;
+import com.bukovina.platform.accommodation.booking.exception.BookingValidationException;
+import com.bukovina.platform.accommodation.guesthouse.service.BookableRoomType;
+import com.bukovina.platform.accommodation.guesthouse.service.BookingRoomTypeQuery;
 import com.bukovina.platform.accommodation.guesthouse.service.GuesthouseBookingQuery;
-import com.bukovina.platform.accommodation.roomtype.service.BookableRoomTypeView;
-import com.bukovina.platform.accommodation.roomtype.service.BookingRoomTypeQuery;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -194,7 +196,7 @@ public class BookingValidator {
         continue;
       }
 
-      BookableRoomTypeView roomType = roomTypeQuery.findById(requested.roomTypeId()).orElse(null);
+      BookableRoomType roomType = roomTypeQuery.findById(requested.roomTypeId()).orElse(null);
       if (roomType == null) {
         problems.add(problem("ROOM_TYPE_NOT_FOUND", field + ".roomTypeId", "exists"));
       } else if (guesthouseId == null || !roomType.guesthouseId().equals(guesthouseId)) {

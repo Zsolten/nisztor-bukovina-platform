@@ -1,6 +1,6 @@
 package com.bukovina.platform.accommodation.booking.ratelimit.redis;
 
-import com.bukovina.platform.accommodation.booking.ratelimit.BookingRateLimitExceededException;
+import com.bukovina.platform.accommodation.booking.exception.BookingRateLimitExceededException;
 import com.bukovina.platform.accommodation.booking.ratelimit.BookingRateLimitKey;
 import com.bukovina.platform.accommodation.booking.ratelimit.BookingRateLimitProperties;
 import com.bukovina.platform.accommodation.booking.ratelimit.BookingRateLimiter;
