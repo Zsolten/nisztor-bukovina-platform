@@ -114,3 +114,9 @@ tourism:
         client-refill-period: ${TOURISM_STAR_TOUR_ROUTE_CLIENT_REFILL_PERIOD:PT1M}
         cache-ttl: ${TOURISM_STAR_TOUR_ROUTE_RATE_LIMIT_CACHE_TTL:PT10M}
         max-entries: ${TOURISM_STAR_TOUR_ROUTE_RATE_LIMIT_MAX_ENTRIES:10000}
+  recommendation:
+    gemini:
+      enabled: ${GEMINI_RECOMMENDATION_ENABLED:true}
+      api-key: ${GEMINI_API_KEY:}
+      model: ${GEMINI_MODEL:gemini-3.7-flash}
+      base-url: ${GEMINI_BASE_URL:https://generativelanguage.googleapis.com}
