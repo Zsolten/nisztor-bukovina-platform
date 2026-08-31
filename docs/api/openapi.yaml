@@ -750,6 +750,24 @@ paths:
           description: Attraction detail.
           content: { application/json: { schema: { $ref: '#/components/schemas/AttractionPublic' } } }
         '404': { description: Attraction not found or inactive. }
+  /tourism/program-recommendations:
+    post:
+      operationId: createProgramRecommendation
+      summary: Build feasible guesthouse round trips from verified attractions
+      tags: [Tourism]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProgramRecommendationRequest' }
+      responses:
+        '200':
+          description: Up to three feasible alternatives. Gemini copy is optional and validated by the backend.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProgramRecommendation' }
+        '400': { description: Invalid time, interest, density, load or language. }
+        '429': { description: Recommendation calculation rate limit exceeded. }
   /tourism/star-tours:
     get:
       operationId: listPublicStarTours
@@ -2101,6 +2119,61 @@ components:
         longitude: { type: number }
         googleMapsUrl: { type: string, format: uri }
         collectionSlugs: { type: array, items: { type: string } }
+    ProgramRecommendationRequest:
+      type: object
+      required: [availableMinutes, density, interests, physicalLoad, language]
+      properties:
+        availableMinutes: { type: integer, minimum: 120, maximum: 720 }
+        density: { type: string, enum: [RELAXED, BALANCED, INTENSIVE] }
+        interests:
+          type: array
+          minItems: 1
+          maxItems: 5
+          uniqueItems: true
+          items: { type: string, enum: [HISTORY, NATURE, CULTURE, FAMILY, ACTIVE] }
+        physicalLoad: { type: string, enum: [EASY, MODERATE, HARD] }
+        language: { $ref: '#/components/schemas/Language' }
+    ProgramRecommendationRouteBase:
+      type: object
+      required: [slug, name, latitude, longitude]
+      properties:
+        slug: { type: string }
+        name: { type: string }
+        latitude: { type: number }
+        longitude: { type: number }
+    ProgramRecommendationStop:
+      type: object
+      required: [slug, name, shortDescription, googleMapsUrl, visitDurationMinutes]
+      properties:
+        slug: { type: string }
+        name: { type: string }
+        shortDescription: { type: string }
+        googleMapsUrl: { type: string, format: uri }
+        visitDurationMinutes: { type: integer, minimum: 5 }
+    ProgramRecommendationAlternative:
+      type: object
+      required: [id, title, summary, stops, travelDistanceMeters, travelDurationMinutes, visitDurationMinutes, breakDurationMinutes, totalDurationMinutes, exactRoute]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        summary: { type: string }
+        stops: { type: array, items: { $ref: '#/components/schemas/ProgramRecommendationStop' } }
+        travelDistanceMeters: { type: integer, minimum: 0 }
+        travelDurationMinutes: { type: integer, minimum: 0 }
+        visitDurationMinutes: { type: integer, minimum: 0 }
+        breakDurationMinutes: { type: integer, minimum: 0 }
+        totalDurationMinutes: { type: integer, minimum: 0 }
+        exactRoute: { type: boolean }
+    ProgramRecommendation:
+      type: object
+      required: [routeBase, alternatives, aiEnhanced]
+      properties:
+        routeBase: { $ref: '#/components/schemas/ProgramRecommendationRouteBase' }
+        alternatives:
+          type: array
+          maxItems: 3
+          items: { $ref: '#/components/schemas/ProgramRecommendationAlternative' }
+        aiEnhanced: { type: boolean }
     StarTourTranslation:
       type: object
       required: [language, name, shortDescription, detailedDescription]

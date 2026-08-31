@@ -16,6 +16,7 @@ class TourismOpenApiContractTests {
     Map<?, ?> document = new Yaml().load(contract);
     Map<?, ?> paths = (Map<?, ?>) document.get("paths");
     assertTrue(paths.containsKey("/tourism/attractions"));
+    assertTrue(paths.containsKey("/tourism/program-recommendations"));
     assertTrue(paths.containsKey("/tourism/star-tours"));
     assertTrue(paths.containsKey("/admin/tourism/attractions"));
     assertTrue(paths.containsKey("/admin/tourism/star-tours"));
