@@ -77,3 +77,47 @@ export interface PublicStarTourRoute {
   failureReason: string | null
   retryAfter: string | null
 }
+
+export type ProgramInterest = 'HISTORY' | 'NATURE' | 'CULTURE' | 'FAMILY' | 'ACTIVE'
+export type ProgramDensity = 'RELAXED' | 'BALANCED' | 'INTENSIVE'
+export type ProgramPhysicalLoad = 'EASY' | 'MODERATE' | 'HARD'
+
+export interface ProgramRecommendationRequest {
+  availableMinutes: number
+  density: ProgramDensity
+  interests: ProgramInterest[]
+  physicalLoad: ProgramPhysicalLoad
+  language: 'hu' | 'ro' | 'en'
+}
+
+export interface ProgramRecommendationStop {
+  slug: string
+  name: string
+  shortDescription: string
+  googleMapsUrl: string
+  visitDurationMinutes: number
+}
+
+export interface ProgramRecommendationAlternative {
+  id: string
+  title: string
+  summary: string
+  stops: ProgramRecommendationStop[]
+  travelDistanceMeters: number
+  travelDurationMinutes: number
+  visitDurationMinutes: number
+  breakDurationMinutes: number
+  totalDurationMinutes: number
+  exactRoute: boolean
+}
+
+export interface ProgramRecommendationResponse {
+  routeBase: {
+    slug: string
+    name: string
+    latitude: number
+    longitude: number
+  }
+  alternatives: ProgramRecommendationAlternative[]
+  aiEnhanced: boolean
+}

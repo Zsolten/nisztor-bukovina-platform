@@ -8,6 +8,7 @@ import {
   Map as MapIcon,
   MapPinned,
   Search,
+  Sparkles,
 } from 'lucide-react'
 import {
   useEffect,
@@ -30,6 +31,7 @@ import type { PublicAttraction, PublicStarTour, PublicStarTourRoute } from '../m
 import AttractionCategoryIcon from '../components/AttractionCategoryIcon'
 import TourismDetailsModal from '../components/TourismDetailsModal'
 import TourismMap from '../components/TourismMap'
+import ProgramRecommendationModal from '../components/ProgramRecommendationModal'
 import { buildGoogleMapsDirectionsUrl } from '../model/googleMapsDirections'
 import { categoryForAttraction, type AttractionCategory } from '../model/tourismCategories'
 
@@ -139,6 +141,7 @@ export default function TourismMapPage() {
   const [routes, setRoutes] = useState<PublicStarTourRoute[]>([])
   const [favorites, setFavorites] = useState<string[]>(readFavorites)
   const [detailTarget, setDetailTarget] = useState<DetailTarget>(null)
+  const [recommendationOpen, setRecommendationOpen] = useState(false)
   const [hoveredListAttraction, setHoveredListAttraction] = useState<PublicAttraction | null>(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
@@ -887,7 +890,7 @@ export default function TourismMapPage() {
             }
             routes={view === 'tours' ? mapRoutes : []}
             visible={layout === 'map'}
-            detailsOpen={detailTarget !== null}
+            detailsOpen={detailTarget !== null || recommendationOpen}
             showAttractionPopups={!compactViewport}
             onSelectAttraction={(attraction) => {
               if (compactViewport) {
@@ -905,6 +908,20 @@ export default function TourismMapPage() {
               setDetailTarget({ type: 'attraction', value: attraction })
             }
           />
+        )}
+        {layout === 'map' && (
+          <button
+            type="button"
+            className="program-recommendation-fab"
+            aria-label={t('tourism.recommender.open')}
+            onClick={() => {
+              setDetailTarget(null)
+              setRecommendationOpen(true)
+            }}
+          >
+            <Sparkles aria-hidden="true" size={23} />
+            <span>{t('tourism.recommender.floatingLabel')}</span>
+          </button>
         )}
         {view === 'tours' && activeTour && !activeRoute && (
           <p className="tourism-route-status">
@@ -924,6 +941,12 @@ export default function TourismMapPage() {
           setDetailTarget(null)
           setHoveredListAttraction(null)
         }}
+      />
+      <ProgramRecommendationModal
+        show={recommendationOpen}
+        language={language}
+        immersiveMap={layout === 'map'}
+        onHide={() => setRecommendationOpen(false)}
       />
     </main>
   )

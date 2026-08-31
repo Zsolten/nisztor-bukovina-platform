@@ -807,6 +807,364 @@
   line-height: 1.6;
 }
 
+.program-recommendation-fab {
+  position: absolute;
+  z-index: 35;
+  right: 2rem;
+  bottom: 2rem;
+  display: inline-flex;
+  min-height: 52px;
+  padding: 0.8rem 1.1rem;
+  align-items: center;
+  gap: 0.65rem;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  border-radius: 999px;
+  background: var(--forest-dark);
+  color: var(--paper-light);
+  box-shadow: 0 14px 36px rgba(25, 48, 39, 0.3);
+  cursor: pointer;
+  font-weight: 700;
+  transition:
+    transform 180ms ease,
+    background 180ms ease;
+}
+
+.program-recommendation-fab:hover {
+  background: color-mix(in srgb, var(--forest-dark) 86%, black);
+  transform: translateY(-2px);
+}
+
+.program-recommendation-fab:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.program-recommendation-modal .modal-content {
+  overflow: hidden;
+  border: 0;
+  border-radius: 18px;
+  background: var(--paper-light);
+  box-shadow: 0 26px 80px rgba(16, 38, 30, 0.3);
+}
+
+.program-recommendation-modal .modal-header {
+  padding: 1.2rem 1.5rem;
+  border-bottom: 1px solid var(--line);
+  background: #f3eee4;
+}
+
+.program-recommendation-modal .modal-body {
+  padding: 1.5rem;
+}
+
+.program-recommendation-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.program-recommendation-heading > span {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--forest-dark);
+  color: var(--gold);
+}
+
+.program-recommendation-heading p,
+.program-recommendation-results-header p {
+  margin: 0 0 0.15rem;
+  color: var(--brick);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+.program-recommendation-heading .modal-title,
+.program-recommendation-results h2,
+.program-recommendation-alternatives h3 {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 500;
+}
+
+.program-recommendation-form {
+  display: grid;
+  gap: 1.4rem;
+}
+
+.program-recommendation-lead {
+  max-width: 66ch;
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.program-recommendation-form section,
+.program-recommendation-form fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.program-recommendation-form legend,
+.program-recommendation-label-row label {
+  margin-bottom: 0.65rem;
+  color: var(--ink);
+  font-weight: 750;
+}
+
+.program-recommendation-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.program-recommendation-label-row strong {
+  color: var(--forest-dark);
+}
+
+.program-recommendation-form input[type='range'] {
+  width: 100%;
+  accent-color: var(--forest-dark);
+}
+
+.program-recommendation-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.program-recommendation-options.stacked {
+  display: grid;
+}
+
+.program-recommendation-options label {
+  display: flex;
+  min-height: 42px;
+  padding: 0.55rem 0.8rem;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    border-color 160ms ease,
+    background 160ms ease,
+    color 160ms ease;
+}
+
+.program-recommendation-options label.selected {
+  border-color: var(--forest-dark);
+  background: color-mix(in srgb, var(--forest-dark) 8%, white);
+  color: var(--forest-dark);
+}
+
+.program-recommendation-options input {
+  accent-color: var(--forest-dark);
+}
+
+.program-recommendation-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.program-recommendation-base,
+.program-recommendation-ai-note,
+.program-recommendation-estimate {
+  display: flex;
+  margin: 0;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.program-recommendation-submit {
+  display: inline-flex;
+  min-height: 50px;
+  padding: 0.75rem 1rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  border: 0;
+  border-radius: 10px;
+  background: var(--forest-dark);
+  color: var(--paper-light);
+  cursor: pointer;
+  font-weight: 750;
+}
+
+.program-recommendation-submit:disabled {
+  cursor: wait;
+  opacity: 0.58;
+}
+
+.program-recommendation-validation,
+.program-recommendation-error {
+  margin: 0.45rem 0 0;
+  color: var(--brick);
+  font-size: 0.8rem;
+}
+
+.program-recommendation-results {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.program-recommendation-results-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.program-recommendation-results-header button {
+  display: inline-flex;
+  padding: 0.55rem 0.75rem;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: white;
+  color: var(--forest-dark);
+  cursor: pointer;
+}
+
+.program-recommendation-alternatives {
+  display: grid;
+  gap: 1rem;
+}
+
+.program-recommendation-alternatives > article {
+  padding: 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: white;
+}
+
+.program-recommendation-card-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+}
+
+.program-recommendation-card-heading > span,
+.program-recommendation-alternatives li > span {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--forest-dark);
+  color: white;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.program-recommendation-card-heading p {
+  margin: 0.35rem 0 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.program-recommendation-alternatives dl {
+  display: grid;
+  margin: 1rem 0;
+  grid-template-columns: repeat(3, 1fr);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.program-recommendation-alternatives dl div {
+  padding: 0.7rem;
+}
+
+.program-recommendation-alternatives dl div + div {
+  border-left: 1px solid var(--line);
+}
+
+.program-recommendation-alternatives dt {
+  color: var(--muted);
+  font-size: 0.68rem;
+  text-transform: uppercase;
+}
+
+.program-recommendation-alternatives dd {
+  margin: 0.2rem 0 0;
+  color: var(--forest-dark);
+  font-weight: 750;
+}
+
+.program-recommendation-alternatives ol {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  gap: 0.8rem;
+  list-style: none;
+}
+
+.program-recommendation-alternatives li {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.program-recommendation-alternatives li > span {
+  width: 25px;
+  height: 25px;
+  background: var(--brick);
+}
+
+.program-recommendation-alternatives li div {
+  min-width: 0;
+}
+
+.program-recommendation-alternatives li small {
+  display: inline-flex;
+  margin-left: 0.6rem;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--muted);
+}
+
+.program-recommendation-alternatives li p {
+  margin: 0.25rem 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.program-recommendation-alternatives li a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--forest-dark);
+  font-size: 0.78rem;
+  font-weight: 750;
+}
+
+.program-recommendation-estimate {
+  margin-top: 0.9rem;
+  color: var(--brick);
+}
+
+.program-recommendation-empty {
+  padding: 1.5rem;
+  border-radius: 12px;
+  background: #f3eee4;
+  color: var(--muted);
+  text-align: center;
+}
+
 .tourism-map-caption,
 .tourism-route-status {
   position: absolute;
@@ -1258,6 +1616,25 @@
     left: 1.25rem;
   }
 
+  .program-recommendation-fab {
+    right: 1rem;
+    bottom: 7.4rem;
+    width: 48px;
+    height: 48px;
+    min-height: 48px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .program-recommendation-fab span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
   .tourism-route-status {
     top: 1rem;
     left: 1.25rem;
@@ -1663,6 +2040,40 @@
 
   .tourism-details-modal .modal-body {
     padding: 1.25rem;
+  }
+
+  .program-recommendation-modal .modal-body {
+    padding: 1.1rem;
+  }
+
+  .program-recommendation-modal .modal-dialog {
+    width: 100%;
+    max-width: none;
+    min-height: 100dvh;
+    margin: 0;
+  }
+
+  .program-recommendation-modal .modal-content {
+    min-height: 100dvh;
+    border-radius: 0;
+  }
+
+  .program-recommendation-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .program-recommendation-results-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .program-recommendation-alternatives dl {
+    grid-template-columns: 1fr;
+  }
+
+  .program-recommendation-alternatives dl div + div {
+    border-top: 1px solid var(--line);
+    border-left: 0;
   }
 
   .tourism-details-modal {

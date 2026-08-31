@@ -1,5 +1,11 @@
 import type { Language } from '@/i18n/languages'
-import type { PublicAttraction, PublicStarTour, PublicStarTourRoute } from '../model/tourism'
+import type {
+  ProgramRecommendationRequest,
+  ProgramRecommendationResponse,
+  PublicAttraction,
+  PublicStarTour,
+  PublicStarTourRoute,
+} from '../model/tourism'
 
 async function request<T>(path: string, signal?: AbortSignal): Promise<T> {
   const response = await fetch(path, {
@@ -45,4 +51,23 @@ export function getPublicStarTourRoute(slug: string, signal?: AbortSignal) {
     `/api/tourism/star-tours/${encodeURIComponent(slug)}/route`,
     signal,
   )
+}
+
+export async function createProgramRecommendation(
+  recommendation: ProgramRecommendationRequest,
+  signal?: AbortSignal,
+) {
+  const response = await fetch('/api/tourism/program-recommendations', {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(recommendation),
+    signal,
+  })
+  if (!response.ok) {
+    throw new Error(`PROGRAM_RECOMMENDATION_FAILED_${response.status}`)
+  }
+  return response.json() as Promise<ProgramRecommendationResponse>
 }
