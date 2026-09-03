@@ -119,6 +119,11 @@ export const resources = {
           availableTime: 'Rendelkezésre álló teljes idő',
           interests: 'Mi érdekel?',
           interestRequired: 'Válassz legalább egy érdeklődési kört.',
+          guestPromptLabel: 'Van valamilyen külön kérésed?',
+          guestPromptHelp:
+            'Például: két kisgyermekkel érkezünk, kevés gyaloglással szeretnénk várakat látni. A Gemini csak az ellenőrzött helyszíneket pontozza; az útvonalat és időkeretet a rendszer ellenőrzi.',
+          guestPromptPrivacy:
+            'Ne írj személyes vagy egészségügyi adatot: a beírt szöveget Gemini kapja meg a pontozáshoz.',
           interest: {
             HISTORY: 'Történelem',
             NATURE: 'Természet',
@@ -147,8 +152,11 @@ export const resources = {
           noResults:
             'Ezekkel a feltételekkel nem találtunk biztonságosan beleférő programot. Adj több időt vagy válassz más érdeklődési kört.',
           estimatedRoute: 'A menetidő jelenleg becslés; indulás előtt ellenőrizd az útvonalat.',
-          aiEnhanced: 'A bemutatást Gemini készítette az ellenőrzött útvonaladatokból.',
-          deterministic: 'Az ajánlás ellenőrzött adatokból, AI nélkül készült.',
+          aiScore: 'Gemini-illeszkedés: {{score}}/100',
+          aiEnhanced:
+            'A Gemini a saját kérésed alapján pontozta az ellenőrzött helyszíneket. Az útvonal és az időkeret szerveroldali ellenőrzés után került be a programba.',
+          deterministic:
+            'Az ajánlás ellenőrzött adatokból, előre meghatározott szabályok alapján készült.',
         },
         routeStatus: {
           MISSING: 'Ehhez a túrához még nincs kirajzolható útvonal.',
@@ -599,6 +607,11 @@ export const resources = {
           availableTime: 'Timp total disponibil',
           interests: 'Ce te interesează?',
           interestRequired: 'Selectează cel puțin un domeniu de interes.',
+          guestPromptLabel: 'Ai vreo cerință specială?',
+          guestPromptHelp:
+            'De exemplu: călătorim cu doi copii mici, vrem castele cu puțin mers pe jos. Gemini punctează doar locurile verificate; sistemul verifică traseul și timpul disponibil.',
+          guestPromptPrivacy:
+            'Nu introduce date personale sau medicale: textul introdus este trimis către Gemini pentru punctare.',
           interest: {
             HISTORY: 'Istorie',
             NATURE: 'Natură',
@@ -627,8 +640,11 @@ export const resources = {
           noResults:
             'Nu am găsit un program care să se încadreze în aceste condiții. Oferă mai mult timp sau alege alte interese.',
           estimatedRoute: 'Durata traseului este estimată; verifică ruta înainte de plecare.',
-          aiEnhanced: 'Prezentarea a fost redactată de Gemini din datele verificate ale traseului.',
-          deterministic: 'Recomandarea a fost creată din date verificate, fără AI.',
+          aiScore: 'Potrivire Gemini: {{score}}/100',
+          aiEnhanced:
+            'Gemini a punctat locurile verificate pe baza cererii tale. Traseul și timpul au fost validate pe server înainte de includerea în program.',
+          deterministic:
+            'Recomandarea a fost creată din date verificate, pe baza unor reguli prestabilite.',
         },
         routeStatus: {
           MISSING: 'Acest tur nu are încă un traseu care poate fi desenat.',
@@ -1074,6 +1090,11 @@ export const resources = {
           availableTime: 'Total available time',
           interests: 'What interests you?',
           interestRequired: 'Select at least one interest.',
+          guestPromptLabel: 'Do you have any special requests?',
+          guestPromptHelp:
+            'For example: we are travelling with two young children and would like castles with little walking. Gemini scores only verified places; the system validates the route and time budget.',
+          guestPromptPrivacy:
+            'Do not enter personal or health information: the text is sent to Gemini for scoring.',
           interest: {
             HISTORY: 'History',
             NATURE: 'Nature',
@@ -1102,8 +1123,11 @@ export const resources = {
           noResults:
             'No program safely fits these conditions. Allow more time or choose different interests.',
           estimatedRoute: 'Travel time is currently estimated; check the route before departure.',
-          aiEnhanced: 'Gemini wrote the presentation from verified route data.',
-          deterministic: 'The recommendation was created from verified data without AI.',
+          aiScore: 'Gemini match: {{score}}/100',
+          aiEnhanced:
+            'Gemini scored verified places using your request. The route and time budget were validated by the server before a place was included.',
+          deterministic:
+            'The recommendation was created from verified data using predefined rules.',
         },
         routeStatus: {
           MISSING: 'This tour does not have a drawable route yet.',

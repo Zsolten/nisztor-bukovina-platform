@@ -16,4 +16,5 @@ public record ProgramRecommendationRequest(
     @NotNull ProgramDensity density,
     @NotEmpty @Size(max = 5) Set<InterestType> interests,
     @NotNull PhysicalLoad physicalLoad,
+    @Size(max = 500) String guestPrompt,
     @NotNull @Pattern(regexp = "hu|ro|en") String language) {}

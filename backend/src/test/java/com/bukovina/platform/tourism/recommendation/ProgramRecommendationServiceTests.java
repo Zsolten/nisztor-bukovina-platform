@@ -16,7 +16,7 @@ import com.bukovina.platform.tourism.recommendation.model.PhysicalLoad;
 import com.bukovina.platform.tourism.recommendation.model.ProgramDensity;
 import com.bukovina.platform.tourism.recommendation.model.RecommendationCandidate;
 import com.bukovina.platform.tourism.recommendation.model.RecommendationRouteBase;
-import com.bukovina.platform.tourism.recommendation.service.ProgramNarrativeGenerator;
+import com.bukovina.platform.tourism.recommendation.service.ProgramCandidateScorer;
 import com.bukovina.platform.tourism.recommendation.service.ProgramRecommendationService;
 import com.bukovina.platform.tourism.routing.port.DrivingRouteProvider;
 import com.bukovina.platform.tourism.routing.ratelimit.StarTourRouteRateLimiter;
@@ -34,7 +34,7 @@ class ProgramRecommendationServiceTests {
     ProgramRecommendationDao dao = mock(ProgramRecommendationDao.class);
     DrivingRouteProvider routeProvider = mock(DrivingRouteProvider.class);
     StarTourRouteRateLimiter rateLimiter = mock(StarTourRouteRateLimiter.class);
-    ProgramNarrativeGenerator narrativeGenerator = mock(ProgramNarrativeGenerator.class);
+    ProgramCandidateScorer candidateScorer = mock(ProgramCandidateScorer.class);
     when(dao.findActiveBase("hu"))
         .thenReturn(
             new RecommendationRouteBase(
@@ -52,9 +52,9 @@ class ProgramRecommendationServiceTests {
     when(routeProvider.calculate(any(), any(), any()))
         .thenThrow(new IllegalStateException("GOOGLE_ROUTES_API_KEY_NOT_CONFIGURED"));
     doNothing().when(rateLimiter).consumeCalculation("127.0.0.1");
-    when(narrativeGenerator.generate(any(), any())).thenReturn(Map.of());
+    when(candidateScorer.score(any(), any())).thenReturn(Map.of());
     ProgramRecommendationService service =
-        new ProgramRecommendationService(dao, routeProvider, rateLimiter, narrativeGenerator);
+        new ProgramRecommendationService(dao, routeProvider, rateLimiter, candidateScorer);
 
     ProgramRecommendationResponse result =
         service.recommend(
@@ -63,6 +63,7 @@ class ProgramRecommendationServiceTests {
                 ProgramDensity.BALANCED,
                 Set.of(InterestType.HISTORY),
                 PhysicalLoad.MODERATE,
+                null,
                 "hu"),
             "127.0.0.1");
 
@@ -78,6 +79,52 @@ class ProgramRecommendationServiceTests {
                         && !alternative.exactRoute()
                         && alternative.stops().stream()
                             .noneMatch(stop -> "var".equals(stop.slug()))));
+  }
+
+  @Test
+  void usesAiScoresOnlyToRankAlreadyEligibleCandidates() {
+    ProgramRecommendationDao dao = mock(ProgramRecommendationDao.class);
+    DrivingRouteProvider routeProvider = mock(DrivingRouteProvider.class);
+    StarTourRouteRateLimiter rateLimiter = mock(StarTourRouteRateLimiter.class);
+    ProgramCandidateScorer candidateScorer = mock(ProgramCandidateScorer.class);
+    RecommendationRouteBase base =
+        new RecommendationRouteBase(
+            "nisztor-bukovina-panziok",
+            "Nisztor–Bukovina Panziók",
+            decimal("45.823610"),
+            decimal("22.938690"));
+    RecommendationCandidate lowScore =
+        candidate("tajhaz", "Tájház", "45.825720", "22.943124", 30, PhysicalLoad.EASY);
+    RecommendationCandidate highScore =
+        candidate("kastely", "Kastély", "45.748900", "22.901700", 90, PhysicalLoad.MODERATE);
+    when(dao.findActiveBase("hu")).thenReturn(base);
+    when(dao.findCandidates("hu")).thenReturn(List.of(lowScore, highScore));
+    when(candidateScorer.score(any(), any()))
+        .thenReturn(
+            Map.of(
+                "tajhaz", new ProgramCandidateScorer.CandidateScore(20, "Rövid helyi kitérő."),
+                "kastely",
+                    new ProgramCandidateScorer.CandidateScore(92, "Kiemelten illik a kéréshez.")));
+    when(routeProvider.calculate(any(), any(), any()))
+        .thenThrow(new IllegalStateException("GOOGLE_ROUTES_API_KEY_NOT_CONFIGURED"));
+    doNothing().when(rateLimiter).consumeCalculation("127.0.0.1");
+    ProgramRecommendationService service =
+        new ProgramRecommendationService(dao, routeProvider, rateLimiter, candidateScorer);
+
+    ProgramRecommendationResponse result =
+        service.recommend(
+            new ProgramRecommendationRequest(
+                480,
+                ProgramDensity.BALANCED,
+                Set.of(InterestType.HISTORY),
+                PhysicalLoad.MODERATE,
+                "Kastélyokat szeretnénk nézni.",
+                "hu"),
+            "127.0.0.1");
+
+    assertTrue(result.aiEnhanced());
+    assertEquals("kastely", result.alternatives().getFirst().stops().getFirst().slug());
+    assertEquals(92, result.alternatives().getFirst().stops().getFirst().aiPreferenceScore());
   }
 
   private static RecommendationCandidate candidate(

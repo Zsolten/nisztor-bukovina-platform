@@ -33,35 +33,39 @@ public class ProgramRecommendationService {
   private final ProgramRecommendationDao dao;
   private final DrivingRouteProvider routeProvider;
   private final StarTourRouteRateLimiter rateLimiter;
-  private final ProgramNarrativeGenerator narrativeGenerator;
+  private final ProgramCandidateScorer candidateScorer;
 
   public ProgramRecommendationService(
       ProgramRecommendationDao dao,
       DrivingRouteProvider routeProvider,
       StarTourRouteRateLimiter rateLimiter,
-      ProgramNarrativeGenerator narrativeGenerator) {
+      ProgramCandidateScorer candidateScorer) {
     this.dao = dao;
     this.routeProvider = routeProvider;
     this.rateLimiter = rateLimiter;
-    this.narrativeGenerator = narrativeGenerator;
+    this.candidateScorer = candidateScorer;
   }
 
   public ProgramRecommendationResponse recommend(
       ProgramRecommendationRequest request, String clientIp) {
     RecommendationRouteBase base = dao.findActiveBase(request.language());
-    List<RecommendationCandidate> candidates =
+    List<RecommendationCandidate> filteredCandidates =
         dao.findCandidates(request.language()).stream()
             .filter(candidate -> request.physicalLoad().allows(candidate.physicalLoad()))
             .filter(candidate -> intersects(candidate.interests(), request.interests()))
-            .sorted(candidateOrder(request))
             .toList();
 
-    if (candidates.isEmpty()) {
+    if (filteredCandidates.isEmpty()) {
       return response(base, List.of(), false);
     }
 
     rateLimiter.consumeCalculation(clientIp);
-    List<List<RecommendationCandidate>> plans = buildPlans(base, candidates, request);
+    Map<String, ProgramCandidateScorer.CandidateScore> candidateScores =
+        candidateScorer.score(request, filteredCandidates);
+    List<RecommendationCandidate> candidates =
+        filteredCandidates.stream().sorted(candidateOrder(request, candidateScores)).toList();
+    List<List<RecommendationCandidate>> plans =
+        buildPlans(base, candidates, request, candidateScores);
     List<RecommendationAlternativeResponse> alternatives = new ArrayList<>();
     int calculations = 0;
     for (List<RecommendationCandidate> plan : plans) {
@@ -85,24 +89,17 @@ public class ProgramRecommendationService {
               route,
               visitMinutes,
               breakMinutes,
-              totalMinutes));
+              totalMinutes,
+              candidateScores));
     }
-
-    Map<String, ProgramNarrativeGenerator.Narrative> narratives =
-        alternatives.isEmpty()
-            ? Map.of()
-            : narrativeGenerator.generate(request, List.copyOf(alternatives));
-    List<RecommendationAlternativeResponse> enhanced =
-        alternatives.stream()
-            .map(alternative -> applyNarrative(alternative, narratives.get(alternative.id())))
-            .toList();
-    return response(base, enhanced, !narratives.isEmpty());
+    return response(base, alternatives, !candidateScores.isEmpty());
   }
 
   private List<List<RecommendationCandidate>> buildPlans(
       RecommendationRouteBase base,
       List<RecommendationCandidate> candidates,
-      ProgramRecommendationRequest request) {
+      ProgramRecommendationRequest request,
+      Map<String, ProgramCandidateScorer.CandidateScore> candidateScores) {
     Map<String, List<RecommendationCandidate>> uniquePlans = new LinkedHashMap<>();
     for (RecommendationCandidate seed : candidates) {
       List<RecommendationCandidate> plan = new ArrayList<>();
@@ -127,7 +124,10 @@ public class ProgramRecommendationService {
                           <= request.availableMinutes();
                     })
                 .min(
-                    Comparator.<RecommendationCandidate>comparingDouble(
+                    Comparator.<RecommendationCandidate>comparingInt(
+                            candidate -> candidateScore(candidate, candidateScores))
+                        .reversed()
+                        .thenComparingDouble(
                             candidate ->
                                 distanceMeters(plan.getLast(), candidate)
                                     - interestMatchCount(candidate, request.interests()) * 15_000)
@@ -145,8 +145,11 @@ public class ProgramRecommendationService {
     }
     return uniquePlans.values().stream()
         .sorted(
-            Comparator.<List<RecommendationCandidate>>comparingInt(List::size)
+            Comparator.<List<RecommendationCandidate>>comparingInt(
+                    plan -> totalCandidateScore(plan, candidateScores))
                 .reversed()
+                .thenComparing(
+                    Comparator.<List<RecommendationCandidate>>comparingInt(List::size).reversed())
                 .thenComparing(
                     plan -> plan.stream().map(RecommendationCandidate::slug).toList().toString()))
         .toList();
@@ -198,10 +201,15 @@ public class ProgramRecommendationService {
   }
 
   private static Comparator<RecommendationCandidate> candidateOrder(
-      ProgramRecommendationRequest request) {
+      ProgramRecommendationRequest request,
+      Map<String, ProgramCandidateScorer.CandidateScore> candidateScores) {
     return Comparator.<RecommendationCandidate>comparingInt(
-            candidate -> interestMatchCount(candidate, request.interests()))
+            candidate -> candidateScore(candidate, candidateScores))
         .reversed()
+        .thenComparing(
+            Comparator.<RecommendationCandidate>comparingInt(
+                    candidate -> interestMatchCount(candidate, request.interests()))
+                .reversed())
         .thenComparingInt(RecommendationCandidate::visitDurationMinutes)
         .thenComparing(RecommendationCandidate::slug);
   }
@@ -213,7 +221,8 @@ public class ProgramRecommendationService {
       RouteTotals route,
       int visitMinutes,
       int breakMinutes,
-      int totalMinutes) {
+      int totalMinutes,
+      Map<String, ProgramCandidateScorer.CandidateScore> candidateScores) {
     return new RecommendationAlternativeResponse(
         id,
         defaultTitle(language, plan.size()),
@@ -226,7 +235,10 @@ public class ProgramRecommendationService {
                         stop.name(),
                         stop.shortDescription(),
                         stop.googleMapsUrl(),
-                        stop.visitDurationMinutes()))
+                        stop.visitDurationMinutes(),
+                        stop.physicalLoad(),
+                        scoreValue(stop, candidateScores),
+                        scoreReason(stop, candidateScores)))
             .toList(),
         route.distanceMeters(),
         route.durationMinutes(),
@@ -234,25 +246,6 @@ public class ProgramRecommendationService {
         breakMinutes,
         totalMinutes,
         route.exact());
-  }
-
-  private static RecommendationAlternativeResponse applyNarrative(
-      RecommendationAlternativeResponse alternative,
-      ProgramNarrativeGenerator.Narrative narrative) {
-    if (narrative == null || narrative.title().isBlank() || narrative.summary().isBlank()) {
-      return alternative;
-    }
-    return new RecommendationAlternativeResponse(
-        alternative.id(),
-        limit(narrative.title(), 120),
-        limit(narrative.summary(), 600),
-        alternative.stops(),
-        alternative.travelDistanceMeters(),
-        alternative.travelDurationMinutes(),
-        alternative.visitDurationMinutes(),
-        alternative.breakDurationMinutes(),
-        alternative.totalDurationMinutes(),
-        alternative.exactRoute());
   }
 
   private static ProgramRecommendationResponse response(
@@ -269,6 +262,33 @@ public class ProgramRecommendationService {
   private static int interestMatchCount(
       RecommendationCandidate candidate, Set<InterestType> requested) {
     return (int) candidate.interests().stream().filter(requested::contains).count();
+  }
+
+  private static int candidateScore(
+      RecommendationCandidate candidate,
+      Map<String, ProgramCandidateScorer.CandidateScore> candidateScores) {
+    ProgramCandidateScorer.CandidateScore score = candidateScores.get(candidate.slug());
+    return score == null ? 0 : score.value();
+  }
+
+  private static Integer scoreValue(
+      RecommendationCandidate candidate,
+      Map<String, ProgramCandidateScorer.CandidateScore> candidateScores) {
+    ProgramCandidateScorer.CandidateScore score = candidateScores.get(candidate.slug());
+    return score == null ? null : score.value();
+  }
+
+  private static String scoreReason(
+      RecommendationCandidate candidate,
+      Map<String, ProgramCandidateScorer.CandidateScore> candidateScores) {
+    ProgramCandidateScorer.CandidateScore score = candidateScores.get(candidate.slug());
+    return score == null ? null : score.reason();
+  }
+
+  private static int totalCandidateScore(
+      List<RecommendationCandidate> plan,
+      Map<String, ProgramCandidateScorer.CandidateScore> candidateScores) {
+    return plan.stream().mapToInt(candidate -> candidateScore(candidate, candidateScores)).sum();
   }
 
   private static boolean intersects(Set<InterestType> first, Set<InterestType> second) {
@@ -337,11 +357,6 @@ public class ProgramRecommendationService {
                   ? ". A menetidőt a Google Routes számította ki."
                   : ". A menetidő becsült érték.");
     };
-  }
-
-  private static String limit(String value, int maximumLength) {
-    String trimmed = value.trim();
-    return trimmed.length() <= maximumLength ? trimmed : trimmed.substring(0, maximumLength);
   }
 
   private record RouteTotals(int distanceMeters, int durationMinutes, boolean exact) {}

@@ -762,7 +762,7 @@ paths:
             schema: { $ref: '#/components/schemas/ProgramRecommendationRequest' }
       responses:
         '200':
-          description: Up to three feasible alternatives. Gemini copy is optional and validated by the backend.
+          description: Up to three feasible alternatives. When supplied, the guest prompt is used only to score verified attraction candidates; route and duration feasibility remain backend-validated.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ProgramRecommendation' }
@@ -2132,6 +2132,10 @@ components:
           uniqueItems: true
           items: { type: string, enum: [HISTORY, NATURE, CULTURE, FAMILY, ACTIVE] }
         physicalLoad: { type: string, enum: [EASY, MODERATE, HARD] }
+        guestPrompt:
+          type: string
+          maxLength: 500
+          description: Optional free-text preference. It is treated as untrusted data and may influence only the ranking of verified candidates.
         language: { $ref: '#/components/schemas/Language' }
     ProgramRecommendationRouteBase:
       type: object
@@ -2143,13 +2147,22 @@ components:
         longitude: { type: number }
     ProgramRecommendationStop:
       type: object
-      required: [slug, name, shortDescription, googleMapsUrl, visitDurationMinutes]
+      required: [slug, name, shortDescription, googleMapsUrl, visitDurationMinutes, physicalLoad]
       properties:
         slug: { type: string }
         name: { type: string }
         shortDescription: { type: string }
         googleMapsUrl: { type: string, format: uri }
         visitDurationMinutes: { type: integer, minimum: 5 }
+        physicalLoad: { type: string, enum: [EASY, MODERATE, HARD] }
+        aiPreferenceScore:
+          type: [integer, 'null']
+          minimum: 0
+          maximum: 100
+          description: Gemini's relevance score for the optional free-text preference. Null when AI scoring was not used.
+        aiPreferenceReason:
+          type: [string, 'null']
+          description: Short Gemini explanation of the score, based only on supplied verified data.
     ProgramRecommendationAlternative:
       type: object
       required: [id, title, summary, stops, travelDistanceMeters, travelDurationMinutes, visitDurationMinutes, breakDurationMinutes, totalDurationMinutes, exactRoute]
@@ -2173,7 +2186,9 @@ components:
           type: array
           maxItems: 3
           items: { $ref: '#/components/schemas/ProgramRecommendationAlternative' }
-        aiEnhanced: { type: boolean }
+        aiEnhanced:
+          type: boolean
+          description: True only when Gemini returned a complete, backend-validated score for every eligible candidate.
     StarTourTranslation:
       type: object
       required: [language, name, shortDescription, detailedDescription]

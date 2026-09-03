@@ -1,5 +1,5 @@
 import ModalManager from '@restart/ui/ModalManager'
-import { Clock3, ExternalLink, MapPin, RotateCcw, Sparkles } from 'lucide-react'
+import { Clock3, ExternalLink, Footprints, MapPin, RotateCcw, Sparkles } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Modal } from 'react-bootstrap'
 import { useTranslation } from 'react-i18next'
@@ -42,6 +42,7 @@ export default function ProgramRecommendationModal({
   const [density, setDensity] = useState<ProgramDensity>('BALANCED')
   const [physicalLoad, setPhysicalLoad] = useState<ProgramPhysicalLoad>('MODERATE')
   const [interests, setInterests] = useState<ProgramInterest[]>(['HISTORY', 'CULTURE'])
+  const [guestPrompt, setGuestPrompt] = useState('')
   const [result, setResult] = useState<ProgramRecommendationResponse | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(false)
@@ -70,6 +71,7 @@ export default function ProgramRecommendationModal({
         density,
         interests,
         physicalLoad,
+        guestPrompt: guestPrompt.trim() || undefined,
         language,
       })
       setResult(response)
@@ -141,6 +143,17 @@ export default function ProgramRecommendationModal({
                 </p>
               )}
             </fieldset>
+            <section className="program-recommendation-prompt">
+              <label htmlFor="program-prompt">{t('tourism.recommender.guestPromptLabel')}</label>
+              <p>{t('tourism.recommender.guestPromptHelp')}</p>
+              <p>{t('tourism.recommender.guestPromptPrivacy')}</p>
+              <textarea
+                id="program-prompt"
+                maxLength={500}
+                value={guestPrompt}
+                onChange={(event) => setGuestPrompt(event.target.value)}
+              />
+            </section>
             <div className="program-recommendation-form-grid">
               <fieldset>
                 <legend>{t('tourism.recommender.densityLabel')}</legend>
@@ -240,7 +253,24 @@ export default function ProgramRecommendationModal({
                               <Clock3 aria-hidden="true" size={13} />
                               {formatMinutes(stop.visitDurationMinutes)}
                             </small>
+                            <small>
+                              <Footprints aria-hidden="true" size={13} />
+                              {t(`tourism.recommender.physicalLoad.${stop.physicalLoad}`)}
+                            </small>
+                            {stop.aiPreferenceScore !== null && (
+                              <small>
+                                <Sparkles aria-hidden="true" size={13} />
+                                {t('tourism.recommender.aiScore', {
+                                  score: stop.aiPreferenceScore,
+                                })}
+                              </small>
+                            )}
                             <p>{stop.shortDescription}</p>
+                            {stop.aiPreferenceReason && (
+                              <p className="program-recommendation-ai-reason">
+                                {stop.aiPreferenceReason}
+                              </p>
+                            )}
                             <a href={stop.googleMapsUrl} target="_blank" rel="noreferrer">
                               {t('tourism.openOnMap')}
                               <ExternalLink aria-hidden="true" size={13} />

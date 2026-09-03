@@ -935,6 +935,39 @@
   accent-color: var(--forest-dark);
 }
 
+.program-recommendation-prompt {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.program-recommendation-prompt label {
+  color: var(--ink);
+  font-weight: 750;
+}
+
+.program-recommendation-prompt p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.program-recommendation-prompt textarea {
+  min-height: 92px;
+  padding: 0.7rem 0.8rem;
+  resize: vertical;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+  color: var(--ink);
+  font: inherit;
+}
+
+.program-recommendation-prompt textarea:focus-visible {
+  outline: 2px solid var(--forest-dark);
+  outline-offset: 2px;
+}
+
 .program-recommendation-options {
   display: flex;
   flex-wrap: wrap;
@@ -1141,6 +1174,10 @@
   margin: 0.25rem 0;
   color: var(--muted);
   font-size: 0.85rem;
+}
+
+.program-recommendation-alternatives li .program-recommendation-ai-reason {
+  color: var(--forest-dark);
 }
 
 .program-recommendation-alternatives li a {

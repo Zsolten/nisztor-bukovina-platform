@@ -29,5 +29,8 @@ class TourismOpenApiContractTests {
     assertTrue(contract.contains("StarTourStopPlanUpdate:"));
     assertTrue(contract.contains("StarTourTotals:"));
     assertTrue(contract.contains("stops:"));
+    assertTrue(contract.contains("guestPrompt:"));
+    assertTrue(contract.contains("aiPreferenceScore:"));
+    assertTrue(contract.contains("aiPreferenceReason:"));
   }
 }

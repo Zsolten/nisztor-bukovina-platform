@@ -23,6 +23,9 @@ const recommendation = {
           shortDescription: 'A helyi közösség emlékeit bemutató tájház.',
           googleMapsUrl: 'https://maps.example/tajhaz',
           visitDurationMinutes: 30,
+          physicalLoad: 'EASY',
+          aiPreferenceScore: 94,
+          aiPreferenceReason: 'Jól illik a rövid, családbarát kéréshez.',
         },
       ],
       travelDistanceMeters: 1200,
@@ -63,14 +66,23 @@ describe('ProgramRecommendationModal', () => {
       </AppProviders>,
     )
 
+    await user.type(
+      screen.getByLabelText('Van valamilyen külön kérésed?'),
+      'Kisgyermekkel utazunk.',
+    )
     await user.click(screen.getByRole('button', { name: 'Programok összeállítása' }))
 
     expect(await screen.findByText('Kulturális délelőtt')).toBeVisible()
     expect(screen.getByText('Csernakeresztúri tájház')).toBeVisible()
-    expect(screen.getByText(/Gemini készítette/)).toBeVisible()
+    expect(screen.getByText('Gemini-illeszkedés: 94/100')).toBeVisible()
+    expect(screen.getByText('Jól illik a rövid, családbarát kéréshez.')).toBeVisible()
+    expect(screen.getByText(/Gemini a saját kérésed alapján pontozta/)).toBeVisible()
     expect(fetch).toHaveBeenCalledWith(
       '/api/tourism/program-recommendations',
-      expect.objectContaining({ method: 'POST' }),
+      expect.objectContaining({
+        method: 'POST',
+        body: expect.stringContaining('Kisgyermekkel utazunk.'),
+      }),
     )
   })
 })

@@ -87,6 +87,7 @@ export interface ProgramRecommendationRequest {
   density: ProgramDensity
   interests: ProgramInterest[]
   physicalLoad: ProgramPhysicalLoad
+  guestPrompt?: string
   language: 'hu' | 'ro' | 'en'
 }
 
@@ -96,6 +97,9 @@ export interface ProgramRecommendationStop {
   shortDescription: string
   googleMapsUrl: string
   visitDurationMinutes: number
+  physicalLoad: ProgramPhysicalLoad
+  aiPreferenceScore: number | null
+  aiPreferenceReason: string | null
 }
 
 export interface ProgramRecommendationAlternative {
