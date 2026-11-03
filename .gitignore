@@ -6,6 +6,7 @@ backend/build/
 backend/bin/
 frontend/node_modules/
 frontend/dist/
+frontend/.wrangler/
 frontend/.design-qa/
 *.log
 dissertation/
