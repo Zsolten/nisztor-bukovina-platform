@@ -82,7 +82,7 @@ export default function GuesthouseListPage() {
       <HomepageLegacy />
       <HomepageSurroundings />
       <HomepageReview />
-      <HomepageMap />
+      <HomepageMap language={language} />
     </main>
   )
 }

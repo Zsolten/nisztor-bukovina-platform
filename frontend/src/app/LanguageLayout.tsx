@@ -172,7 +172,13 @@ export default function LanguageLayout() {
                     as={Link}
                     key={language}
                     active={language === lang}
-                    to={languagePath(location.pathname, language)}
+                    to={{
+                      pathname: languagePath(location.pathname, language),
+                      search: location.search,
+                      hash: location.hash,
+                    }}
+                    // Google Maps takes its language from the first SDK load in a document.
+                    reloadDocument={language !== lang && (isTourismPage || !!window.google?.maps)}
                     aria-current={language === lang ? 'page' : undefined}
                     onClick={closeNavigation}
                   >
