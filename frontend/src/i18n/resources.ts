@@ -106,6 +106,7 @@ export const resources = {
         googleMaps: 'Google Térkép',
         mapUnavailable:
           'A térkép jelenleg nem érhető el. A túrák és a megállók a listában böngészhetők.',
+        openHungarianMap: 'Térkép megnyitása magyarul',
         mapConfigurationTitle: 'A térkép konfigurálásra vár',
         mapConfigurationText:
           'Add meg a böngészőre korlátozott Google Maps kulcsot a frontend környezeti változói között.',
@@ -545,6 +546,7 @@ export const resources = {
         googleMaps: 'Google Maps',
         mapUnavailable:
           'Harta este momentan indisponibilă. Puteți consulta traseele și opririle în listă.',
+        openHungarianMap: 'Deschide harta în maghiară',
         mapConfigurationTitle: 'Harta trebuie configurată',
         mapConfigurationText:
           'Adaugă cheia Google Maps restricționată pentru browser în variabilele frontend.',
@@ -979,6 +981,7 @@ export const resources = {
         googleMaps: 'Google Maps',
         mapUnavailable:
           'The map is temporarily unavailable. You can still browse the tours and stops in the list.',
+        openHungarianMap: 'Open the map in Hungarian',
         mapConfigurationTitle: 'The map needs configuration',
         mapConfigurationText:
           'Add the browser-restricted Google Maps key to the frontend environment variables.',

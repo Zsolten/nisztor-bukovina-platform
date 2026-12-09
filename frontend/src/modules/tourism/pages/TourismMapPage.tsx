@@ -127,7 +127,9 @@ export default function TourismMapPage() {
   const { t } = useTranslation()
   const [searchParams, setSearchParams] = useSearchParams()
   const view: TourismView = searchParams.get('view') === 'attractions' ? 'attractions' : 'tours'
-  const [layout, setLayout] = useState<TourismLayout>('map')
+  const hasInteractiveMap = language === 'hu'
+  const [selectedLayout, setLayout] = useState<TourismLayout>('map')
+  const layout = hasInteractiveMap ? selectedLayout : 'list'
   const [mapUnavailable, setMapUnavailable] = useState(false)
   const handleMapUnavailable = useCallback(() => {
     setMapUnavailable(true)
@@ -489,34 +491,44 @@ export default function TourismMapPage() {
             />
           </label>
 
-          <div className="tourism-layout-switch" role="group" aria-label={t('tourism.layoutLabel')}>
-            <button
-              type="button"
-              className={layout === 'map' ? 'active' : ''}
-              disabled={mapUnavailable}
-              aria-label={t('tourism.mapView')}
-              aria-pressed={layout === 'map'}
-              onClick={() => {
-                setHoveredListAttraction(null)
-                setLayout('map')
-              }}
+          {hasInteractiveMap ? (
+            <div
+              className="tourism-layout-switch"
+              role="group"
+              aria-label={t('tourism.layoutLabel')}
             >
-              <MapIcon aria-hidden="true" size={18} />
-            </button>
-            <button
-              type="button"
-              className={layout === 'list' ? 'active' : ''}
-              aria-label={t('tourism.listView')}
-              aria-pressed={layout === 'list'}
-              onClick={() => {
-                setHoveredListAttraction(null)
-                setLayout('list')
-                setSelectedCategory('all')
-              }}
-            >
-              <List aria-hidden="true" size={18} />
-            </button>
-          </div>
+              <button
+                type="button"
+                className={layout === 'map' ? 'active' : ''}
+                disabled={mapUnavailable}
+                aria-label={t('tourism.mapView')}
+                aria-pressed={layout === 'map'}
+                onClick={() => {
+                  setHoveredListAttraction(null)
+                  setLayout('map')
+                }}
+              >
+                <MapIcon aria-hidden="true" size={18} />
+              </button>
+              <button
+                type="button"
+                className={layout === 'list' ? 'active' : ''}
+                aria-label={t('tourism.listView')}
+                aria-pressed={layout === 'list'}
+                onClick={() => {
+                  setHoveredListAttraction(null)
+                  setLayout('list')
+                  setSelectedCategory('all')
+                }}
+              >
+                <List aria-hidden="true" size={18} />
+              </button>
+            </div>
+          ) : (
+            <a className="text-link" href="/hu/star-tours" hrefLang="hu">
+              {t('tourism.openHungarianMap')}
+            </a>
+          )}
 
           {!loading && !loadError && mapSearchActive && (
             <section className="tourism-search-results" aria-label={t('tourism.searchResults')}>
@@ -544,58 +556,59 @@ export default function TourismMapPage() {
           )}
         </div>
 
-        {view === 'attractions' && (compactViewport ? layout === 'list' : layout === 'map') && (
-          <div
-            className={`tourism-category-filter-controls${categoryNavigation.isScrollable ? ' has-overflow' : ''}`}
-          >
-            <button
-              type="button"
-              className="tourism-category-scroll-button"
-              aria-label={t('tourism.scrollCategoriesBackward')}
-              disabled={!categoryNavigation.canScrollBackward}
-              onClick={() => scrollCategories(-1)}
-            >
-              <ChevronLeft aria-hidden="true" size={18} />
-            </button>
+        {view === 'attractions' &&
+          (!hasInteractiveMap || (compactViewport ? layout === 'list' : layout === 'map')) && (
             <div
-              ref={categoryFiltersRef}
-              className="tourism-category-filters"
-              aria-label={t('tourism.categoryFilter')}
-              onScroll={updateCategoryNavigation}
+              className={`tourism-category-filter-controls${categoryNavigation.isScrollable ? ' has-overflow' : ''}`}
             >
               <button
                 type="button"
-                className={selectedCategory === 'all' ? 'active' : ''}
-                aria-pressed={selectedCategory === 'all'}
-                onClick={() => setSelectedCategory('all')}
+                className="tourism-category-scroll-button"
+                aria-label={t('tourism.scrollCategoriesBackward')}
+                disabled={!categoryNavigation.canScrollBackward}
+                onClick={() => scrollCategories(-1)}
               >
-                <Grid2X2 aria-hidden="true" size={20} />
-                {t('tourism.categories.all')}
+                <ChevronLeft aria-hidden="true" size={18} />
               </button>
-              {ATTRACTION_CATEGORIES.map((category) => (
+              <div
+                ref={categoryFiltersRef}
+                className="tourism-category-filters"
+                aria-label={t('tourism.categoryFilter')}
+                onScroll={updateCategoryNavigation}
+              >
                 <button
-                  key={category}
                   type="button"
-                  className={selectedCategory === category ? 'active' : ''}
-                  aria-pressed={selectedCategory === category}
-                  onClick={() => setSelectedCategory(category)}
+                  className={selectedCategory === 'all' ? 'active' : ''}
+                  aria-pressed={selectedCategory === 'all'}
+                  onClick={() => setSelectedCategory('all')}
                 >
-                  <AttractionCategoryIcon category={category} size={20} />
-                  {t(`tourism.categories.${category}`)}
+                  <Grid2X2 aria-hidden="true" size={20} />
+                  {t('tourism.categories.all')}
                 </button>
-              ))}
+                {ATTRACTION_CATEGORIES.map((category) => (
+                  <button
+                    key={category}
+                    type="button"
+                    className={selectedCategory === category ? 'active' : ''}
+                    aria-pressed={selectedCategory === category}
+                    onClick={() => setSelectedCategory(category)}
+                  >
+                    <AttractionCategoryIcon category={category} size={20} />
+                    {t(`tourism.categories.${category}`)}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                className="tourism-category-scroll-button"
+                aria-label={t('tourism.scrollCategoriesForward')}
+                disabled={!categoryNavigation.canScrollForward}
+                onClick={() => scrollCategories(1)}
+              >
+                <ChevronRight aria-hidden="true" size={18} />
+              </button>
             </div>
-            <button
-              type="button"
-              className="tourism-category-scroll-button"
-              aria-label={t('tourism.scrollCategoriesForward')}
-              disabled={!categoryNavigation.canScrollForward}
-              onClick={() => scrollCategories(1)}
-            >
-              <ChevronRight aria-hidden="true" size={18} />
-            </button>
-          </div>
-        )}
+          )}
 
         {mapUnavailable && <p role="status">{t('tourism.mapUnavailable')}</p>}
         {loading && <p className="tourism-state">{t('tourism.loading')}</p>}
@@ -859,7 +872,7 @@ export default function TourismMapPage() {
       </section>
 
       <section className={`tourism-map-panel${view === 'attractions' ? ' attractions-mode' : ''}`}>
-        {mapUnavailable ? null : !apiKey ? (
+        {!hasInteractiveMap || mapUnavailable ? null : !apiKey ? (
           <div className="tourism-map-configuration" role="status">
             <MapPinned aria-hidden="true" size={38} />
             <h2>{t('tourism.mapConfigurationTitle')}</h2>
