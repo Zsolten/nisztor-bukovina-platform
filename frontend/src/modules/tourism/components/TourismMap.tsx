@@ -1,6 +1,6 @@
 import { AdvancedMarker, APIProvider, InfoWindow, Map, useMap } from '@vis.gl/react-google-maps'
 import { House } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { Component, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Language } from '@/i18n/languages'
 import type { PublicAttraction, PublicStarTourRoute } from '@/modules/tourism/model/tourism'
@@ -13,6 +13,7 @@ import {
 } from '../model/tourismMapViewport'
 
 interface TourismMapProps {
+  onUnavailable: () => void
   apiKey: string
   mapId?: string
   language: Language
@@ -263,7 +264,7 @@ function MapContent({
   showAttractionPopups,
   onSelectAttraction,
   onOpenAttractionDetails,
-}: Omit<TourismMapProps, 'apiKey' | 'mapId' | 'language'>) {
+}: Omit<TourismMapProps, 'apiKey' | 'mapId' | 'language' | 'onUnavailable'>) {
   const { t } = useTranslation()
   const [hoveredAttraction, setHoveredAttraction] = useState<PublicAttraction | null>(null)
   const hoverDismissTimeoutRef = useRef<number | null>(null)
@@ -404,25 +405,61 @@ function MapContent({
   )
 }
 
-export default function TourismMap({ apiKey, mapId, language, ...props }: TourismMapProps) {
+class MapErrorBoundary extends Component<
+  { onUnavailable: () => void; children: React.ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false }
+
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+
+  componentDidCatch() {
+    this.props.onUnavailable()
+  }
+
+  render() {
+    return this.state.failed ? null : this.props.children
+  }
+}
+
+export default function TourismMap({
+  apiKey,
+  mapId,
+  language,
+  onUnavailable,
+  ...props
+}: TourismMapProps) {
+  useEffect(() => {
+    const host = window as Window & { gm_authFailure?: () => void }
+    const previous = host.gm_authFailure
+    host.gm_authFailure = onUnavailable
+    return () => {
+      if (host.gm_authFailure === onUnavailable) host.gm_authFailure = previous
+    }
+  }, [onUnavailable])
+
   return (
-    <APIProvider apiKey={apiKey} language={language} region="RO">
-      <Map
-        className="tourism-google-map"
-        defaultCenter={DEFAULT_CENTER}
-        defaultZoom={8}
-        mapId={mapId || 'DEMO_MAP_ID'}
-        colorScheme="LIGHT"
-        renderingType="VECTOR"
-        gestureHandling="greedy"
-        keyboardShortcuts={false}
-        disableDefaultUI
-        zoomControl={false}
-        clickableIcons={false}
-        reuseMaps
-      >
-        <MapContent {...props} />
-      </Map>
-    </APIProvider>
+    <MapErrorBoundary onUnavailable={onUnavailable}>
+      <APIProvider apiKey={apiKey} language={language} region="RO" onError={onUnavailable}>
+        <Map
+          className="tourism-google-map"
+          defaultCenter={DEFAULT_CENTER}
+          defaultZoom={8}
+          mapId={mapId || 'DEMO_MAP_ID'}
+          colorScheme="LIGHT"
+          renderingType="VECTOR"
+          gestureHandling="greedy"
+          keyboardShortcuts={false}
+          disableDefaultUI
+          zoomControl={false}
+          clickableIcons={false}
+          reuseMaps
+        >
+          <MapContent {...props} />
+        </Map>
+      </APIProvider>
+    </MapErrorBoundary>
   )
 }

@@ -10,6 +10,7 @@ import {
   Search,
 } from 'lucide-react'
 import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -127,6 +128,11 @@ export default function TourismMapPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const view: TourismView = searchParams.get('view') === 'attractions' ? 'attractions' : 'tours'
   const [layout, setLayout] = useState<TourismLayout>('map')
+  const [mapUnavailable, setMapUnavailable] = useState(false)
+  const handleMapUnavailable = useCallback(() => {
+    setMapUnavailable(true)
+    setLayout('list')
+  }, [])
   const [query, setQuery] = useState('')
   const [mobileCardAnimation, setMobileCardAnimation] = useState<'next' | 'previous' | null>(null)
   const [compactViewport, setCompactViewport] = useState(
@@ -487,6 +493,7 @@ export default function TourismMapPage() {
             <button
               type="button"
               className={layout === 'map' ? 'active' : ''}
+              disabled={mapUnavailable}
               aria-label={t('tourism.mapView')}
               aria-pressed={layout === 'map'}
               onClick={() => {
@@ -590,6 +597,7 @@ export default function TourismMapPage() {
           </div>
         )}
 
+        {mapUnavailable && <p role="status">{t('tourism.mapUnavailable')}</p>}
         {loading && <p className="tourism-state">{t('tourism.loading')}</p>}
         {loadError && <p className="tourism-state tourism-state-error">{t('tourism.error')}</p>}
 
@@ -851,7 +859,7 @@ export default function TourismMapPage() {
       </section>
 
       <section className={`tourism-map-panel${view === 'attractions' ? ' attractions-mode' : ''}`}>
-        {!apiKey ? (
+        {mapUnavailable ? null : !apiKey ? (
           <div className="tourism-map-configuration" role="status">
             <MapPinned aria-hidden="true" size={38} />
             <h2>{t('tourism.mapConfigurationTitle')}</h2>
@@ -859,6 +867,7 @@ export default function TourismMapPage() {
           </div>
         ) : (
           <TourismMap
+            onUnavailable={handleMapUnavailable}
             apiKey={apiKey}
             mapId={mapId}
             language={language}
