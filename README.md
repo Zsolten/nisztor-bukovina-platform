@@ -1,72 +1,27 @@
-# Nisztor-Bukovina Platform
+# Nisztor–Bukovina Guesthouse Platform
 
-Ez a repository a Nisztor-Bukovina Platform alkalmazását tartalmazza. A technikai foundation mellett elkészült az első üzleti szelet, az `FR-GH-001`: a publikus oldalon külön listázható és megnyitható a Nisztor Panzió és a Bukovina Panzió. A két panzió tartalma, képei és aktív állapota külön adatként kezelhető.
+The Nisztor–Bukovina Guesthouse Platform helps travellers answer two questions before visiting southern Transylvania: **Where should we stay, and what can we explore while we’re there?** I built it as my master’s dissertation, drawing on my family’s experience running guesthouses near Deva and Hunedoara and my own experience guiding visitors through the region.
 
-## Üzleti területek
+The project brings the Nisztor and Bukovina guesthouses together on one website in Hungarian, Romanian and English. Each property has its own story, rooms, services and prices. Visitors can explore both before deciding where to stay, or go straight to the map to plan a day out.
 
-- **Szálláshely (`accommodation`)**: a két bukovinai panzió publikus bemutatása már elérhető; a szobatípusok, árképzés, szolgáltatások és foglalási kérelmek későbbi üzleti szeletek.
-- **Turizmus (`tourism`)**: a panzióktól független csillagtúrák, programpontok és tevékenységek későbbi üzleti területe.
+**[Live demo](https://nisztor-bukovina-platform.vercel.app) · [Project wiki](https://github.com/Zsolten/nisztor-bukovina-platform/wiki)**
 
-## Előfeltételek
+## Requesting a stay
 
-- Java 21
-- Node.js 24.18.0 LTS
-- npm 11.16.0
-- Docker Desktop with Docker Compose
+Visitors choose a guesthouse, enter their dates and party size, and select the room types they need. The platform checks whether the selected rooms can accommodate the group and shows an itemised price estimate before they submit their request.
 
-## Első beállítás
+The hosts review availability and confirm the stay personally. Guests receive a booking reference and a private email link where they can review, amend or cancel a pending request without creating an account. The hosts manage requests for both properties from a shared administration area.
 
-1. Másold a `.env.example` fájlt `.env` néven:
+## Exploring the region
 
-   ```powershell
-   copy .env.example .env
-   ```
+The tourism section grew out of questions guests regularly ask in person: *Can we visit both places in one day? How long is the drive? Is there anything we should know about the road?*
 
-2. A `.env` fájlban állítsd a `POSTGRES_PASSWORD` és a `DB_PASSWORD` értékét ugyanarra a helyi értékre.
+An interactive map connects local attractions into self-drive day trips. Selecting a marker opens the attraction’s description, photos, admission details and practical advice. Selecting a route opens the full itinerary, with its stops in order, total driving distance, estimated driving time and notes for individual road segments. Visitors can browse without booking a stay and save favourite trips in their browser.
 
-3. Az admin API futtatásához adj meg egy legalább 32 bájtos, Base64-kódolt `ADMIN_JWT_SECRET` értéket. Fejlesztői admin fiókhoz töltsd ki az `ADMIN_BOOTSTRAP_EMAIL` és `ADMIN_BOOTSTRAP_PASSWORD` mezőket, majd indítsd a backendet `SPRING_PROFILES_ACTIVE=dev` profillal. Ez a bootstrap csak új e-mail-címhez hoz létre admin fiókot.
+## How it works
 
-4. A foglalási e-mailek beállítását és a panziónkénti belső címzettek rögzítését a [foglalási értesítések útmutatója](docs/operations/booking-notifications.md) írja le.
+The platform uses a **React and TypeScript frontend**, a **Spring Boot backend** and **PostgreSQL**. The backend is organised as a modular monolith, with separate responsibilities for accommodation, pricing, booking, notifications and tourism.
 
-## Adatbázis
+Two design decisions reflect how people use the platform. The backend recalculates booking estimates so guests and hosts work from the same pricing rules. For day trips, the platform stores driving distances, times and road geometry so visitors can open an itinerary without waiting for an external routing service. Attractions can appear in several itineraries, allowing the hosts to update practical advice in one place.
 
-```powershell
-docker compose up -d postgres
-docker compose ps
-```
-
-A PostgreSQL inicializálási környezeti változói csak friss volume esetén hoznak létre szerepköröket és adatbázisokat. A foundation előtti, meglévő volume-ot a projekt soha nem törli automatikusan; szükség esetén kifejezett migrációt vagy külön néven indított Compose-projektet használj.
-
-## Backend Windows alatt
-
-```powershell
-cd backend
-.\gradlew.bat bootRun
-.\gradlew.bat check
-```
-
-## Frontend Windows alatt
-
-```powershell
-cd frontend
-npm.cmd ci
-npm.cmd run dev
-npm.cmd run format:check
-npm.cmd run lint
-npm.cmd run test
-npm.cmd run build
-```
-
-## Elérhetőségek
-
-- frontend: http://localhost:5173
-- backend health: http://localhost:8080/actuator/health
-- panzió API: http://localhost:8080/api/guesthouses?lang=hu
-
-## Megvalósított követelmény
-
-- [`FR-GH-001` - Két panzió megjelenítése](docs/features/FR-GH-001-public-guesthouses.md)
-
-## Követelményekhez kötött munka
-
-Minden további feature branchnek és pull requestnek legalább egy valós `FR-*` vagy `NFR-*` azonosítóra kell hivatkoznia. A branch és a PR címe is tartalmazza az azonosítót, például `feature/fr-gh-002-guesthouse-details` és `[FR-GH-002] Complete guesthouse details`; a PR-ban a hatókört, elfogadási feltételeket, tesztbizonyítékot, valamint az adatbázis-, biztonsági és adatvédelmi hatást is rögzíteni kell.
+The [project wiki](https://github.com/Zsolten/nisztor-bukovina-platform/wiki) covers the product vision, requirements, architecture and testing strategy.
