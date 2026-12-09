@@ -71,7 +71,6 @@ const ATTRACTION_FALLBACK_IMAGE_BY_CATEGORY: Record<AttractionCategory, string> 
   nature: '/images/destinations/retezat-mountains.jpg',
   church: '/images/destinations/alba-iulia-citadel.jpg',
   museum: '/images/destinations/turda-salt-mine.jpg',
-  other: '/images/destinations/sibiu-old-town.jpg',
 }
 const ATTRACTION_CATEGORIES: AttractionCategory[] = ['castle', 'nature', 'church', 'museum']
 
@@ -106,10 +105,12 @@ function tourImage(tour: PublicStarTour) {
   return tour.images[0]?.imageUrl || TOUR_IMAGE_BY_SLUG[tour.slug] || TOUR_FALLBACK_IMAGE
 }
 
-function attractionImage(attraction: PublicAttraction) {
+function attractionImage(attraction: PublicAttraction, category: AttractionCategory | undefined) {
   return (
     ATTRACTION_IMAGE_BY_SLUG[attraction.slug] ||
-    ATTRACTION_FALLBACK_IMAGE_BY_CATEGORY[categoryForAttraction(attraction)]
+    (category
+      ? ATTRACTION_FALLBACK_IMAGE_BY_CATEGORY[category]
+      : '/images/destinations/sibiu-old-town.jpg')
   )
 }
 
@@ -755,7 +756,8 @@ export default function TourismMapPage() {
             </div>
             <div className="tourism-attraction-list">
               {filteredAttractions.map((attraction) => {
-                const image = attractionImage(attraction)
+                const category = categoryForAttraction(attraction)
+                const image = attractionImage(attraction, category)
                 return (
                   <article
                     key={attraction.slug}
@@ -769,13 +771,12 @@ export default function TourismMapPage() {
                   >
                     {image && <img src={image} alt="" />}
                     <div className="tourism-attraction-copy">
-                      <p className="tourism-attraction-category">
-                        <AttractionCategoryIcon
-                          category={categoryForAttraction(attraction)}
-                          size={19}
-                        />
-                        {t(`tourism.categories.${categoryForAttraction(attraction)}`)}
-                      </p>
+                      {category && (
+                        <p className="tourism-attraction-category">
+                          <AttractionCategoryIcon category={category} size={19} />
+                          {t(`tourism.categories.${category}`)}
+                        </p>
+                      )}
                       <h3>{attraction.name}</h3>
                       <p>{attraction.shortDescription}</p>
                       <div className="tourism-attraction-actions">

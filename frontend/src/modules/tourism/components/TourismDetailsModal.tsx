@@ -64,6 +64,7 @@ export default function TourismDetailsModal({
   const { t } = useTranslation()
   const tour = detail?.type === 'tour' ? detail.value : null
   const attraction = detail?.type === 'attraction' ? detail.value : null
+  const category = attraction && categoryForAttraction(attraction)
   const readyRoute = tour && route?.routeStatus === 'READY' ? route : null
   const directionsUrl = readyRoute
     ? buildGoogleMapsDirectionsUrl(readyRoute.base, readyRoute.stops)
@@ -90,10 +91,10 @@ export default function TourismDetailsModal({
           <Modal.Title>{tour?.name ?? attraction?.name}</Modal.Title>
           {headerMapUrl && (
             <div className="tourism-modal-header-actions">
-              {attraction && (
+              {category && (
                 <p className="tourism-attraction-category">
-                  <AttractionCategoryIcon category={categoryForAttraction(attraction)} size={19} />
-                  {t(`tourism.categories.${categoryForAttraction(attraction)}`)}
+                  <AttractionCategoryIcon category={category} size={19} />
+                  {t(`tourism.categories.${category}`)}
                 </p>
               )}
               <a

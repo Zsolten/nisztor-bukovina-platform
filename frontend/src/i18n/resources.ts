@@ -121,7 +121,6 @@ export const resources = {
           nature: 'Természet',
           church: 'Egyházi emlék',
           museum: 'Múzeum',
-          other: 'Látnivaló',
         },
       },
       booking: {
@@ -559,7 +558,6 @@ export const resources = {
           nature: 'Natură',
           church: 'Monument religios',
           museum: 'Muzeu',
-          other: 'Atracție',
         },
       },
       booking: {
@@ -992,7 +990,6 @@ export const resources = {
           nature: 'Nature',
           church: 'Religious heritage',
           museum: 'Museum',
-          other: 'Attraction',
         },
       },
       booking: {
