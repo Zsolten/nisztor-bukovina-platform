@@ -65,12 +65,6 @@ export default function TourismDetailsModal({
   const tour = detail?.type === 'tour' ? detail.value : null
   const attraction = detail?.type === 'attraction' ? detail.value : null
   const readyRoute = tour && route?.routeStatus === 'READY' ? route : null
-  const routeStops = tour
-    ? (readyRoute?.stops
-        .map((routeStop) => tour.stops.find((stop) => stop.slug === routeStop.slug))
-        .filter((stop): stop is NonNullable<typeof stop> => stop !== undefined) ??
-      tour.stops.filter((stop) => !stop.optional))
-    : []
   const directionsUrl = readyRoute
     ? buildGoogleMapsDirectionsUrl(readyRoute.base, readyRoute.stops)
     : null
@@ -142,13 +136,13 @@ export default function TourismDetailsModal({
               </div>
               <div>
                 <dt>{t('tourism.stopCount')}</dt>
-                <dd>{routeStops.length}</dd>
+                <dd>{tour.stops.length}</dd>
               </div>
             </dl>
             <section className="tourism-modal-stops">
               <h2>{t('tourism.tourStops')}</h2>
               <ol style={{ '--tour-color': tour.mapColor } as CSSProperties}>
-                {routeStops.map((stop, index) => (
+                {tour.stops.map((stop, index) => (
                   <li key={stop.slug}>
                     <span>{index + 1}</span>
                     <div>

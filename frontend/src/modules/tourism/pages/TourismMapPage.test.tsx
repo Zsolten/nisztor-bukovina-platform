@@ -528,7 +528,8 @@ describe('TourismMapPage', () => {
     )
     expect(screen.getByText('Utazási idő').parentElement).toHaveTextContent('3 óra 20 perc')
     expect(screen.getByText('Teljes idő').parentElement).toHaveTextContent('4 óra 50 perc')
-    expect(within(dialog).queryByText('Csernakeresztúri tájház')).not.toBeInTheDocument()
+    expect(within(dialog).getByText('Csernakeresztúri tájház')).toBeVisible()
+    expect(within(dialog).getByText('Opcionális kitérő')).toBeVisible()
     expect(dialog).toHaveTextContent('A túra részletes bemutatása.')
     const directionsLink = within(dialog).getByRole('link', {
       name: 'Teljes túra megnyitása Google Mapsben',
