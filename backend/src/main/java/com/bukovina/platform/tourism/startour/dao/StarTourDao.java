@@ -124,6 +124,21 @@ public class StarTourDao {
         .list();
   }
 
+  public List<String> findPublicTags(UUID id, String language) {
+    return jdbc.sql(
+            """
+            SELECT COALESCE(t.label, s.tag)
+            FROM star_tour_tag s
+            LEFT JOIN star_tour_tag_translation t ON t.tag = s.tag AND t.language_code = :language
+            WHERE s.star_tour_id = :id
+            ORDER BY s.tag
+            """)
+        .param("id", id)
+        .param("language", language)
+        .query(String.class)
+        .list();
+  }
+
   public List<StarTourImageData> findImages(UUID id, String language) {
     return jdbc.sql(
             "SELECT image.image_url, requested.alt_text FROM star_tour_image image "

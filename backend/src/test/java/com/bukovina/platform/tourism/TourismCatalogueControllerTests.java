@@ -1,5 +1,6 @@
 package com.bukovina.platform.tourism;
 
+import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -8,6 +9,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.bukovina.platform.testsupport.PostgreSqlTestContainerConfiguration;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -27,17 +30,6 @@ class TourismCatalogueControllerTests {
   @Test
   void protectsTourismAdministrationAndOnlyPublishesAvailableTranslations() throws Exception {
     mockMvc.perform(get("/api/admin/tourism/attractions")).andExpect(status().isUnauthorized());
-    mockMvc
-        .perform(get("/api/tourism/attractions").param("lang", "en"))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.length()").value(0));
-    mockMvc
-        .perform(get("/api/tourism/attractions/paring-hegyseg").param("lang", "en"))
-        .andExpect(status().isNotFound());
-    mockMvc
-        .perform(get("/api/tourism/collections").param("lang", "ro"))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.length()").value(0));
     mockMvc
         .perform(get("/api/tourism/attractions").param("lang", "hu"))
         .andExpect(status().isOk())
@@ -59,10 +51,44 @@ class TourismCatalogueControllerTests {
         .andExpect(jsonPath("$.stops[3].optional").value(false))
         .andExpect(jsonPath("$.stops[4].optional").value(true))
         .andExpect(jsonPath("$.stops[5].optional").value(true));
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "ro, Munții Parâng, patrimoniu, Muzeul sătesc din Cristur",
+    "en, Parâng Mountains, heritage, Cristur Village Museum"
+  })
+  void publishesTranslatedToursAndTheirStops(
+      String language, String mountainName, String heritageTag, String museumName)
+      throws Exception {
     mockMvc
-        .perform(get("/api/tourism/star-tours").param("lang", "en"))
+        .perform(get("/api/tourism/collections").param("lang", language))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.length()").value(0));
+        .andExpect(jsonPath("$.length()").value(3));
+    mockMvc
+        .perform(get("/api/tourism/attractions").param("lang", language))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.length()").value(10));
+    mockMvc
+        .perform(get("/api/tourism/attractions/paring-hegyseg").param("lang", language))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.name").value(mountainName));
+    mockMvc
+        .perform(get("/api/tourism/star-tours").param("lang", language))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.length()").value(2));
+    mockMvc
+        .perform(get("/api/tourism/star-tours/paring-es-hatszegi-medence").param("lang", language))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.stops.length()").value(6))
+        .andExpect(jsonPath("$.stops[0].name").value(mountainName))
+        .andExpect(jsonPath("$.tags", hasItem(heritageTag)));
+    mockMvc
+        .perform(
+            get("/api/tourism/star-tours/maros-mente-es-gyulafehervar").param("lang", language))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.stops.length()").value(4))
+        .andExpect(jsonPath("$.stops[3].name").value(museumName));
   }
 
   @Test

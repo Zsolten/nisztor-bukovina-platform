@@ -109,7 +109,7 @@ public class StarTourService {
         row.shortDescription(),
         row.detailedDescription(),
         row.mapColor(),
-        dao.findTags(row.id()),
+        dao.findPublicTags(row.id(), language),
         dao.findImages(row.id(), language).stream().map(StarTourService::toDto).toList(),
         dao.findStops(row.id(), language).stream().map(StarTourService::toDto).toList(),
         stopService.totalsFor(row.id()),
